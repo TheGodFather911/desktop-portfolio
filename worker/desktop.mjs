@@ -1,46 +1,33 @@
-const art = {
-  links:['◈','Quick links','Open the main portfolio areas.','#work'],
-  campus:['§','Campus juridique','A French and Arabic home for law teaching.','/?lang=fr'],
-  files:['▤','Resource library','Browse teaching resources by file type or language.','/?lang=fr#downloads'],
-  research:['✦','Design notes','What makes a portfolio feel like a product?','#notes'],
-  assignments:['✎','Teaching','Browse courses and exercises.','/?lang=fr#work'],
-  arabic:['ع','Arabic experience','A right-to-left version with its own language and layout.','/?lang=ar'],
-  gallery:['◉','Project artwork','Explore the visual details of Campus juridique.','#gallery'],
-  contact:['✳','Contact','Find the portfolio link.','#contact']
+const appsDef = {
+  start:['◈','Start here','links',[['About','The purpose of this workspace','#about'],['Learning log','What you’ve added so far','#work'],['Add an entry','Start with a small idea','#new-entry']]],
+  learn:['✦','Learning log','campus',[['All entries','Your portfolio at a glance','#work','all'],['Notes','Keep what you learn','#work','note'],['Projects','Save something you made','#work','project'],['Reflections','Write what you’d do differently','#work','reflection']]],
+  notes:['▤','Notes','files',[['Your notes','Browse saved takeaways','#work','note'],['New note','Write a short takeaway','#new-entry','note']]],
+  projects:['□','Projects','research',[['Your projects','Browse things you’ve made','#work','project'],['New project','Record a small experiment','#new-entry','project']]],
+  reflections:['✎','Reflections','assignments',[['Your reflections','Browse the journal','#work','reflection'],['New reflection','Write what changed','#new-entry','reflection']]],
+  prompts:['✳','Study prompts','arabic',[['Prompt cards','Find a starting point','#prompts'],['Record an insight','Save it as a note','#new-entry','note']]],
+  palettes:['◉','Appearance','gallery',[['Palette cards','Try a color','#palette']]],
+  info:['ⓘ','Workspace info','contact',[['About','How this workspace works','#about'],['Storage','Where entries are saved','#storage']]]
 };
-const icons = Object.entries(art).map(([id,[glyph,name]])=>'<button class="app '+id+'" type="button" aria-label="'+name+'" title="'+name+'" data-app="'+id+'" aria-pressed="'+(id==='campus')+'">'+glyph+'</button>').join('');
-const decks = {
-  links:[['Selected work','Open the work area','#work'],['About','About the desktop','#about'],['Design notes','What informed the design','#notes'],['Contact','Copy a share link','#contact']],
-  campus:[['Campus home','French overview','/?lang=fr'],['Teaching','Courses and exercises','/?lang=fr#work'],['Student library','Documents and media','/?lang=fr#downloads'],['Arabic home','Right-to-left layout','/?lang=ar']],
-  files:[['All files','Browse the library','/?lang=fr#downloads'],['Documents','PDF, Word and slides','/?lang=fr&type=docs#downloads'],['Audio','Listen to materials','/?lang=fr&type=audio#downloads'],['Video','Watch resources','/?lang=fr&type=video#downloads']],
-  research:[['Design notes','What shaped the desktop','#notes'],['Resource library','A working example','/?lang=fr#downloads'],['Desktop layout','Browse the tiles','#home']],
-  assignments:[['Cours','Courses and chapters','/?lang=fr#work'],['Documents','Reference material','/?lang=fr&type=docs#downloads'],['المواد والدروس','Explore in Arabic','/?lang=ar#work'],['Library','All teaching resources','/?lang=fr#downloads']],
-  gallery:[['Project artwork','The scales of justice','#gallery'],['Visual notes','Behind the desktop','#notes'],['Campus site','See the art in context','/?lang=fr']],
-  contact:[['Portfolio link','Copy a private link','#contact'],['About','Read about the portfolio','#about'],['Work','See selected work','#work']],
-  arabic:[['الرئيسية','Arabic homepage','/?lang=ar'],['المكتبة','Arabic resource library','/?lang=ar#downloads'],['المواد والدروس','Arabic teaching area','/?lang=ar#work'],['FR','Return to French','/?lang=fr']]
-};
-const previews=Object.entries(decks).map(([id,items])=>'<div class="deck" data-deck="'+id+'" '+(id==='campus'?'':'hidden')+'>'+items.map(([title,desc,href],i)=>'<a class="preview'+(i===0?' lead':'')+'" href="'+href+'"><b>'+title+'</b><small>'+desc+'</small></a>').join('')+'</div>').join('');
-const fileLinks = [
-  ['▤','Documents','/?lang=fr&type=docs#downloads'],['♫','Audio','/?lang=fr&type=audio#downloads'],['▷','Video','/?lang=fr&type=video#downloads']
-].map(([glyph,title,href])=>'<a href="'+href+'"><span>'+glyph+'</span><b>'+title+'</b></a>').join('');
-const detail = Object.entries(art).map(([id,[glyph,name,desc,href]])=>'<dialog id="window-'+id+'" aria-labelledby="title-'+id+'"><div class="chrome"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>'+name+'</span><form method="dialog"><button aria-label="Close window">×</button></form></div><div class="window-body"><div class="app badge '+id+'" aria-hidden="true">'+glyph+'</div><h2 id="title-'+id+'">'+name+'</h2><p>'+desc+'</p><a class="window-link" href="'+href+'" '+(href.startsWith('#')?'data-dismiss':'')+'>'+(id==='research'?'Read the notes':'Open '+name)+'</a></div></dialog>').join('');
-const markup = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Reid Harris’s interactive project desktop."><title>Reid Harris · Portfolio</title><link rel="stylesheet" href="/desktop.css"><script src="/desktop.js" defer></script></head>
-<body><a class="skip" href="#home">Skip to content</a><header class="top"><nav aria-label="Portfolio"><span class="nav-glass" aria-hidden="true"></span><a href="#home" aria-current="location">Home</a><a href="#about">About</a><a href="#work"><i></i>Work</a><a href="#contact">Contact</a></nav></header>
+const dockIcons=Object.entries(appsDef).map(([id,[glyph,label,icon]])=>'<button class="app '+icon+'" type="button" aria-label="'+label+'" title="'+label+'" data-app="'+id+'" aria-pressed="'+(id==='learn')+'">'+glyph+'</button>').join('');
+const decks=Object.entries(appsDef).map(([id,[,, ,items]])=>'<div class="deck" data-deck="'+id+'" '+(id==='learn'?'':'hidden')+'>'+items.map(([title,desc,href,kind],i)=>'<a class="preview'+(i===0?' lead':'')+'" href="'+href+'" '+(href==='#new-entry'?'data-open="new" ':'')+(kind?'data-kind="'+kind+'"':'')+'><b>'+title+'</b><small>'+desc+'</small></a>').join('')+'</div>').join('');
+const markup = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A desktop for learning notes, projects, and reflections."><title>Learning Portfolio</title><link rel="canonical" href="/"><link rel="stylesheet" href="/desktop.css"><script src="/desktop.js" defer></script></head>
+<body><a class="skip" href="#work">Skip to learning log</a><header class="top"><nav aria-label="Learning portfolio"><span class="nav-glass" aria-hidden="true"></span><a href="#home" aria-current="location">Home</a><a href="#about">About</a><a href="#work"><i></i>Learn</a><a href="#prompts">Prompts</a></nav></header>
 <main id="home"><p class="hint"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l9 7-5 .4L5.5 14z" fill="currentColor"/></svg> Look around…</p>
 <div class="board">
-<section class="panel manifesto" id="about" aria-labelledby="intro"><h1 id="intro"><b>Reid</b> is building <a href="#work">useful things</a>.</h1><div class="copy"><p>i like making things for the web.</p><p>i like interfaces you can figure out by trying them.</p><p>sometimes it’s a library that lets you find a document without knowing the file name.</p><p>sometimes it’s making the same site feel at home in french and arabic, instead of treating one version as an afterthought.</p><p>i try to make the useful parts easy to find.</p><p>then leave a little room to play.</p><p>this is where those ideas live.</p></div><a class="note-link" href="#notes">A note on this desktop</a></section>
-<section class="panel switcher" data-reveal aria-labelledby="dock-title"><div class="switch-inner"><div class="mini-label"><span>◈</span> <span id="dock-title" aria-live="polite">Campus juridique</span></div><div class="previews">${previews}</div><div class="dock" aria-label="Switch workspace app">${icons}</div></div><button class="round" type="button" data-open="campus" aria-label="Open Campus juridique project window"><span aria-hidden="true">⤢</span></button></section>
-<article class="panel phone-card" data-reveal><div class="tile-title"><h2>Campus juridique</h2><p>Bilingual learning site</p></div><div class="phone" aria-hidden="true"><div class="phone-head"><span>9:41</span><span>•••</span></div><div class="phone-content"><small>ENSEIGNEMENT DU DROIT</small><strong>Campus<br>juridique</strong><img src="/scales-cinematic.webp" alt="" width="1440" height="960"><span>Bibliothèque &nbsp; / &nbsp; العربية</span></div></div><button class="round" type="button" data-open="campus" aria-label="Explore the bilingual site"><span aria-hidden="true">⤢</span></button><span class="tile-reveal" aria-hidden="true">Explore the bilingual site</span></article>
-<article class="panel profile"><div class="identity"><span class="avatar" aria-hidden="true">r.</span><div><h2>Reid Harris</h2><p>Project desktop</p></div><span class="profile-icon" aria-hidden="true">✳</span></div><p class="profile-copy">Currently exploring what happens when a website behaves more like a workspace.</p><a href="#about">About this desktop</a></article>
+<section class="panel manifesto" id="about" aria-labelledby="intro"><h1 id="intro">My <b>learning portfolio</b>.</h1><div class="copy"><p>a place for what i’m learning and what i make along the way.</p><p>notes for the ideas i want to remember.</p><p>projects for the things i actually try.</p><p>reflections for the parts i’d do differently next time.</p><p>nothing in the log yet. that’s the point.</p><p>pick something small and start there.</p></div><a class="note-link" href="#new-entry" data-open="new">Add the first entry</a></section>
+<section class="panel switcher" data-reveal aria-labelledby="dock-title"><div class="switch-inner"><div class="mini-label"><span>◈</span> <span id="dock-title" aria-live="polite">Learning log</span></div><div class="previews">${decks}</div><div class="dock" aria-label="Switch workspace app">${dockIcons}</div></div><a class="round" href="#work" aria-label="Open the learning log"><span aria-hidden="true">⤢</span></a></section>
+<article class="panel phone-card" data-reveal><div class="tile-title"><h2>Learning log</h2><p>A pocket view of your workspace</p></div><div class="phone" aria-hidden="true"><div class="phone-head"><span>9:41</span><span>•••</span></div><div class="phone-content"><small>MY WORKSPACE</small><strong>Learning<br>log</strong><div class="phone-list"><span>Notes <b data-phone-count="note">0</b></span><span>Projects <b data-phone-count="project">0</b></span><span>Reflections <b data-phone-count="reflection">0</b></span></div></div></div><button class="round" type="button" data-open="new" aria-label="Create a learning entry"><span aria-hidden="true">⤢</span></button><span class="tile-reveal" aria-hidden="true">Create a learning entry</span></article>
+<article class="panel profile"><div class="identity"><span class="avatar" aria-hidden="true">r.</span><div><h2>Reid Harris</h2><p>Learning workspace</p></div><span class="profile-icon" aria-hidden="true">✳</span></div><p class="profile-copy">One note, one small project, or one thing I’d do differently.</p><a href="#new-entry" data-open="new">New entry</a></article>
 <section class="panel fan" id="palette" aria-labelledby="palette-title" data-reveal><div class="fan-intro"><h2 id="palette-title">Interface palettes</h2><p>Try a color.</p></div><div class="swatches" aria-label="Preview an interface palette">
 <button class="swatch mint" aria-pressed="false" type="button">Mint</button><button class="swatch rose" aria-pressed="false" type="button">Rose</button><button class="swatch peach" aria-pressed="false" type="button">Peach</button><button class="swatch violet" aria-pressed="true" type="button">Violet</button><button class="swatch blue" aria-pressed="false" type="button">Blue</button>
 </div><p class="palette-read" role="status">Violet palette</p></section>
-<section class="panel gallery" id="gallery" aria-label="Project artwork" data-reveal><img src="/scales-cinematic.webp" width="1440" height="960" alt="Gold scales of justice in a dark study"><span class="gallery-badge" aria-hidden="true">◉</span><h2>Project artwork</h2><button class="round gallery-next" type="button" aria-label="Next artwork detail"><span aria-hidden="true">›</span></button><span class="gallery-status" role="status">Full view</span></section>
-<article class="panel language" data-reveal><div class="language-type" aria-hidden="true"><span>Aa</span><span lang="ar">أب</span></div><div class="tile-title"><h2>Two directions</h2><p>French / Arabic</p></div><button class="round" type="button" data-open="arabic" aria-label="Explore the Arabic experience"><span aria-hidden="true">⤢</span></button><span class="tile-reveal" aria-hidden="true">Explore the Arabic experience</span></article>
-<section id="work" class="panel library" data-reveal aria-labelledby="library-heading"><div class="tile-title"><h2 id="library-heading">Resource library</h2><p>Filter by format, preview a file, or download it.</p></div><div class="mini-window"><div class="mini-window-title"><span>● ● ●</span> Resource browser</div><nav aria-label="Open resources by format">${fileLinks}</nav></div><button class="round" type="button" data-open="files" aria-label="Open resource library project window"><span aria-hidden="true">⤢</span></button><span class="tile-reveal" aria-hidden="true">Open resource library</span></section>
-<section id="notes" class="panel notes" aria-labelledby="notes-title"><div class="tile-title"><h2 id="notes-title">Design notes</h2><p>Two portfolios, two ways in.</p></div><details><summary>Make the work discoverable</summary><p>Marco uses working controls to make the projects inviting. The labels here stay visible so the desktop doesn’t turn into a guessing game.</p></details><details><summary>Keep a direct route</summary><p>Perry gets visitors to the work quickly. The Work link and file shortcuts give this desktop a way to do the same.</p></details><details><summary>Build a mobile layout, not a smaller desktop</summary><p>The tiles stack on narrow screens. The app dock, project windows, and links still work with touch and keyboard.</p></details></section>
-<section id="contact" class="panel contact" aria-labelledby="contact-title"><div class="tile-title"><h2 id="contact-title">Contact</h2><p>A public contact address hasn’t been added yet.</p></div><button type="button" data-copy>Copy portfolio link</button><p role="status" class="copy-status"></p></section>
-</div><footer><a href="#home">Back to top</a><a href="/?lang=fr">Original academic site</a></footer></main>${detail}</body></html>`;
+<section class="panel gallery study" id="prompts" aria-label="Study prompts" data-reveal><span class="gallery-badge" aria-hidden="true">✳</span><h2>Study prompts</h2><p class="prompt-text" role="status">What can I explain in my own words now?</p><button class="round gallery-next" type="button" aria-label="Next study prompt"><span aria-hidden="true">›</span></button><span class="gallery-status">1 / 3</span></section>
+<section id="work" class="panel library" aria-labelledby="library-heading"><div class="tile-title"><h2 id="library-heading">Learning log</h2><p>Notes, projects, and reflections you’ve added.</p></div><div class="mini-window log-window"><div class="mini-window-title"><span aria-hidden="true">● ● ●</span> My entries</div><div class="log-filters" aria-label="Filter entries"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="note" aria-pressed="false">Notes</button><button type="button" data-filter="project" aria-pressed="false">Projects</button><button type="button" data-filter="reflection" aria-pressed="false">Reflections</button></div><p class="log-empty" role="status">No entries yet.</p><ul class="log-entries"></ul><a class="new-entry" href="#new-entry" data-open="new">Add an entry</a></div></section>
+<section id="storage" class="panel notes" aria-labelledby="storage-title"><div class="tile-title"><h2 id="storage-title">About your entries</h2><p>Entries stay in this browser. They aren’t synced or published.</p></div></section>
+</div>
+<section class="panel fallback" id="new-entry"><h2>Add an entry</h2><p>Turn on JavaScript to save entries in this browser.</p></section>
+<footer><a href="#home">Back to top</a></footer></main>
+<dialog id="window-new" aria-labelledby="entry-title"><div class="chrome"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>Learning workspace</span><form method="dialog"><button aria-label="Close window">×</button></form></div><form id="entry-form" class="window-body"><h2 id="entry-title">New entry</h2><label>Type<select name="kind"><option value="note">Note</option><option value="project">Project</option><option value="reflection">Reflection</option></select></label><label>Title<input name="title" type="text" maxlength="100" required></label><label>What did you learn?<textarea name="body" rows="4" maxlength="1500" required></textarea></label><button class="window-link" type="submit">Save entry</button><p class="form-status" role="status"></p></form></dialog></body></html>`;
 const css = `
 *{box-sizing:border-box} :root{font-family:Arial,Helvetica,sans-serif;color:#242428;background:#fff;font-synthesis:none;scroll-behavior:smooth}
 body{margin:0} a{color:inherit} button,summary{font:inherit;cursor:pointer} button{color:inherit} :focus-visible{outline:2px solid #5149d7;outline-offset:4px} [id]{scroll-margin-top:100px}
@@ -157,6 +144,16 @@ dialog[open]::backdrop{opacity:1}dialog.leaving::backdrop{opacity:0}
  .board{grid-template-areas:'intro' 'dock' 'phone' 'profile' 'gallery' 'fan' 'library' 'language' 'notes' 'contact'}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.board{grid-template-areas:'intro intro dock dock' 'intro intro phone profile' 'fan fan phone gallery' 'library library notes notes'}
+.phone-content{background:#f7f5ff;color:#26213c}.phone-list{margin-top:24px;display:grid;gap:8px}.phone-list span{display:flex;justify-content:space-between;background:#fff;border:1px solid #e5e0f3;padding:10px;border-radius:9px;font-size:.875rem}.round{text-decoration:none}
+.study.panel{display:grid;place-items:center;background:#24213d;color:#fff;transition:background-color .5s var(--glide)}
+.study[data-frame="1"]{background:#223a57}.study[data-frame="2"]{background:#364e47}.prompt-text{font-size:clamp(1.15rem,2vw,1.7rem);font-weight:650;line-height:1.24;margin:37px 23px 46px;text-wrap:balance}
+.log-window{width:min(87%,500px)}.log-filters{display:flex;flex-wrap:wrap;gap:6px;padding:9px 10px}.log-filters button,.log-entries button{border:1px solid #e5e0ef;border-radius:16px;background:#fff;font-size:.875rem;padding:6px 10px}.log-filters button[aria-pressed=true]{color:#392a8e;background:#efebff;border-color:#bfb3ec}.log-empty{margin:12px;color:#625e6c;font-size:.875rem}.log-entries{margin:0;padding:0 12px;list-style:none}.log-entries li{border-top:1px solid #eee;padding:8px 0}.log-entries p{white-space:pre-wrap;overflow-wrap:anywhere}.log-entries summary{overflow-wrap:anywhere}.log-entries button{margin-right:6px}.log-entries small{display:block;color:#625e6c;margin-top:5px}.new-entry{display:block;width:max-content;margin:14px 12px;padding:8px 12px;background:#edeaff;color:#382b88;border-radius:99px;text-decoration:none;font-weight:650;font-size:.875rem}.fallback{padding:20px;margin-top:14px}
+#entry-form{display:grid;gap:13px}#entry-form h2{margin:0 0 6px}#entry-form label{display:grid;gap:4px;font-size:.875rem;font-weight:650}#entry-form input,#entry-form textarea,#entry-form select{font:inherit;padding:9px;border:1px solid #d6d3e6;border-radius:8px;background:white;color:#242428}#entry-form textarea{resize:vertical}#entry-form .window-link{border:0;width:max-content}.form-status{margin:0}.form-status:empty{display:none}
+@media(min-width:1100px){.board{grid-template-rows:322px 323px 245px auto}.phone-content{padding:19px}}
+@media(max-width:1099px){.board{grid-template-areas:'intro intro dock dock' 'intro intro phone profile' 'fan fan phone gallery' 'library library notes notes'}}
+@media(max-width:700px){.board{grid-template-areas:'intro intro' 'dock dock' 'phone profile' 'phone gallery' 'fan fan' 'library library' 'notes notes'}}
+@media(max-width:365px){.board{grid-template-areas:'intro' 'dock' 'phone' 'profile' 'gallery' 'fan' 'library' 'notes'}}
 `;
 const js = `
 const apps=[...document.querySelectorAll('[data-app]')];
@@ -165,70 +162,106 @@ const strip=document.querySelector('.previews');
 const headline=document.getElementById('dock-title');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const glide='cubic-bezier(.22,.82,.22,1)';
-let active='campus';
-let deckAnimation;
+let active='learn', deckAnimation;
 function notch(){
-  const app=apps.find(b=>b.dataset.app===active);
-  const a=app.getBoundingClientRect(),s=strip.getBoundingClientRect();
-  strip.style.setProperty('--notch',(a.left+a.width/2-s.left)+'px');
+  const a=apps.find(b=>b.dataset.app===active).getBoundingClientRect(),s=strip.getBoundingClientRect();
+  strip.style.setProperty('--notch',Math.max(12,Math.min(s.width-12,a.left+a.width/2-s.left))+'px');
 }
 function select(id, animate=true){
   const next=apps.find(b=>b.dataset.app===id);
-  if(!next)return;
-  const direction=apps.findIndex(b=>b===next)>=apps.findIndex(b=>b.dataset.app===active)?1:-1;
-  if(id===active&&animate)return;
+  if(!next||(id===active&&animate))return;
+  const direction=apps.indexOf(next)>=apps.findIndex(b=>b.dataset.app===active)?1:-1;
   active=id;
   for(const b of apps)b.setAttribute('aria-pressed',String(b===next));
   headline.textContent=next.getAttribute('aria-label');
   for(const d of strip.querySelectorAll('[data-deck]'))d.hidden=d.dataset.deck!==id;
-  const deck=strip.querySelector('[data-deck="'+id+'"]');
   deckAnimation?.cancel();
-  if(animate&&!reduce.matches)deckAnimation=deck.animate([{opacity:0,transform:'translateX('+direction*16+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:290,easing:glide});
+  if(animate&&!reduce.matches)deckAnimation=strip.querySelector('[data-deck="'+id+'"]').animate([{opacity:0,transform:'translateX('+direction*16+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:290,easing:glide});
   notch();
 }
-select('campus',false);
+select('learn',false);
 for(const b of apps)b.addEventListener('click',()=>select(b.dataset.app));
+dock.addEventListener('scroll',notch,{passive:true});
 dock.addEventListener('keydown',e=>{
-  const index=apps.indexOf(e.target);
-  if(index<0)return;
-  let to;
-  if(e.key==='ArrowRight')to=(index+1)%apps.length;
-  else if(e.key==='ArrowLeft')to=(index+apps.length-1)%apps.length;
-  else if(e.key==='Home')to=0;
-  else if(e.key==='End')to=apps.length-1;
-  else return;
-  e.preventDefault(); apps[to].focus(); select(apps[to].dataset.app);
+  const index=apps.indexOf(e.target);if(index<0)return;
+  const to=({ArrowRight:(index+1)%apps.length,ArrowLeft:(index+apps.length-1)%apps.length,Home:0,End:apps.length-1})[e.key];
+  if(to===undefined)return;
+  e.preventDefault();apps[to].focus();select(apps[to].dataset.app);
 });
-let opener;
-const windowAnimations=new WeakMap();
-function closeWindow(d){
-  if(!d.open||d.classList.contains('leaving'))return;
-  windowAnimations.get(d)?.cancel();
-  if(reduce.matches){d.close();return;}
-  d.classList.add('leaving');
-  const anim=d.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(12px) scale(.96)'}],{duration:190,easing:'ease-in',fill:'forwards'});
-  windowAnimations.set(d,anim);
-  anim.finished.then(()=>{d.close();anim.cancel();}).catch(()=>{});
+const kinds={note:'Note',project:'Project',reflection:'Reflection'};
+const key='learning-portfolio.entries.v1';
+let entries=[];
+try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))entries=saved.filter(e=>e&&Object.hasOwn(kinds,e.kind)&&typeof e.title==='string'&&typeof e.body==='string'&&typeof e.id==='string');}catch{}
+let filter='all';
+const list=document.querySelector('.log-entries'), message=document.querySelector('.log-empty');
+const filters=[...document.querySelectorAll('[data-filter]')];
+function show(kind=filter){
+  filter=kind==='all'||Object.hasOwn(kinds,kind)?kind:'all';
+  const current=entries.filter(e=>filter==='all'||e.kind===filter);
+  list.replaceChildren();
+  for(const e of current){
+    const li=document.createElement('li'), details=document.createElement('details'), summary=document.createElement('summary'), tag=document.createElement('small'), body=document.createElement('p');
+    summary.textContent=e.title;tag.textContent=kinds[e.kind];body.textContent=e.body;
+    const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';
+    edit.addEventListener('click',()=>openEntry(edit,e.kind,e));
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Delete';
+    remove.addEventListener('click',()=>{
+      if(!window.confirm('Delete this entry from this browser?'))return;
+      if(persist(entries.filter(x=>x.id!==e.id)))show();else message.textContent='Could not delete the entry in this browser.';
+    });
+    details.append(summary,tag,body,edit,remove);li.append(details);list.append(li);
+  }
+  message.textContent=current.length===0?(filter==='all'?'No entries yet.':'No '+(filter==='reflection'?'reflections':filter+'s')+' yet.'):current.length+(current.length===1?' entry':' entries');
+  for(const b of filters)b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
+  for(const b of document.querySelectorAll('[data-phone-count]'))b.textContent=String(entries.filter(e=>e.kind===b.dataset.phoneCount).length);
 }
-for(const b of document.querySelectorAll('[data-open]'))b.addEventListener('click',()=>{
-  const id=b.dataset.open; select(id);
-  const d=document.getElementById('window-'+id);
-  if(!d||d.open)return;
-  opener=b; d.showModal();
+function persist(next){
+  try{localStorage.setItem(key,JSON.stringify(next));entries=next;return true;}catch{return false;}
+}
+for(const b of filters)b.addEventListener('click',()=>show(b.dataset.filter));
+for(const a of strip.querySelectorAll('[href="#work"][data-kind]'))a.addEventListener('click',()=>show(a.dataset.kind));
+const d=document.getElementById('window-new');
+const form=document.getElementById('entry-form');
+const fallback=document.getElementById('new-entry');
+fallback.hidden=true;
+const error=form.querySelector('.form-status');
+let opener, editing, animation;
+function openEntry(b,kind,entry=null){
+  if(d.open)return;
+  opener=b;editing=entry;
+  form.reset();error.textContent='';
+  document.getElementById('entry-title').textContent=entry?'Edit entry':'New entry';
+  if(Object.hasOwn(kinds,kind))form.elements.kind.value=kind;
+  if(entry){form.elements.title.value=entry.title;form.elements.body.value=entry.body;}
+  d.showModal();form.elements.title.focus({preventScroll:true});
   if(!reduce.matches){
     const from=b.getBoundingClientRect(),to=d.getBoundingClientRect();
-    const x=Math.max(-90,Math.min(90,from.left+from.width/2-to.left-to.width/2));
-    const y=Math.max(-75,Math.min(75,from.top+from.height/2-to.top-to.height/2));
-    windowAnimations.set(d,d.animate([{opacity:0,transform:'translate('+x+'px,'+y+'px) scale(.91)'},{opacity:1,transform:'translate(0,0) scale(1)'}],{duration:350,easing:glide}));
+    const x=Math.max(-90,Math.min(90,from.left+from.width/2-to.left-to.width/2)),y=Math.max(-75,Math.min(75,from.top+from.height/2-to.top-to.height/2));
+    animation=d.animate([{opacity:0,transform:'translate('+x+'px,'+y+'px) scale(.91)'},{opacity:1,transform:'none'}],{duration:350,easing:glide});
   }
-});
-for(const d of document.querySelectorAll('dialog')){
-  d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();closeWindow(d);});
-  d.addEventListener('cancel',e=>{e.preventDefault();closeWindow(d);});
-  d.addEventListener('close',()=>{d.classList.remove('leaving');opener?.focus({preventScroll:true});});
-  d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeWindow(d);});
-  d.querySelector('[data-dismiss]')?.addEventListener('click',()=>d.close());
 }
+function closeEntry(){
+  if(!d.open||d.classList.contains('leaving'))return;
+  animation?.cancel();
+  if(reduce.matches){d.close();return;}
+  d.classList.add('leaving');
+  animation=d.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(12px) scale(.96)'}],{duration:190,easing:'ease-in',fill:'forwards'});
+  const current=animation;current.finished.then(()=>{d.close();current.cancel();}).catch(()=>{});
+}
+for(const b of document.querySelectorAll('[data-open="new"]'))b.addEventListener('click',e=>{e.preventDefault();openEntry(b,b.dataset.kind);});
+d.querySelector('form[method=dialog]').addEventListener('submit',e=>{e.preventDefault();closeEntry();});
+d.addEventListener('cancel',e=>{e.preventDefault();closeEntry();});
+d.addEventListener('close',()=>{d.classList.remove('leaving');(opener?.isConnected?opener:filters[0])?.focus({preventScroll:true});});
+d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeEntry();});
+form.addEventListener('submit',e=>{
+  e.preventDefault();const fields=new FormData(form);
+  const kind=String(fields.get('kind')),title=String(fields.get('title')).trim(),body=String(fields.get('body')).trim();
+  if(!Object.hasOwn(kinds,kind)||!title||!body){error.textContent='Add a title and a takeaway.';return;}
+  const record={id:editing?.id||crypto.randomUUID(),kind,title,body};
+  if(!persist(editing?entries.map(o=>o.id===editing.id?record:o):[record,...entries])){error.textContent='This browser wouldn’t save the entry. Copy your text before closing.';return;}
+  show(kind);closeEntry();location.hash='work';
+});
+show();
 const topbar=document.querySelector('.top');
 const topLinks=[...topbar.querySelectorAll('a')];
 const glass=topbar.querySelector('.nav-glass');
@@ -240,40 +273,31 @@ function nav(){
   topbar.classList.add('motion-nav');
 }
 window.addEventListener('hashchange',nav);
-window.addEventListener('resize',()=>{nav();notch();},{passive:true});
-nav();
-if(!reduce.matches){
+window.addEventListener('resize',()=>{nav();notch();},{passive:true});nav();
+if(!reduce.matches&&'IntersectionObserver' in window){
   const tiles=[...document.querySelectorAll('.panel')];
-  if('IntersectionObserver' in window){
-    const observer=new IntersectionObserver(entries=>{
-      for(const {target,isIntersecting} of entries)if(isIntersecting){
-        observer.unobserve(target);
-        if(!reduce.matches)target.animate([{opacity:.55,translate:'0 13px'},{opacity:1,translate:'0 0'}],{duration:450,delay:Math.min(150,tiles.indexOf(target)*31),easing:glide,fill:'backwards'});
-      }
-    },{threshold:.07});
-    tiles.forEach(t=>observer.observe(t));
-    reduce.addEventListener('change',()=>{if(reduce.matches){observer.disconnect();for(const t of tiles)for(const a of t.getAnimations())if(a instanceof Animation)a.cancel();}});
-  }
+  const observer=new IntersectionObserver(items=>{
+    for(const {target,isIntersecting} of items)if(isIntersecting){observer.unobserve(target);if(!reduce.matches)target.animate([{opacity:.55,translate:'0 13px'},{opacity:1,translate:'0 0'}],{duration:450,delay:Math.min(150,tiles.indexOf(target)*31),easing:glide,fill:'backwards'});}
+  },{threshold:.07});
+  tiles.forEach(t=>observer.observe(t));
+  reduce.addEventListener('change',()=>{if(reduce.matches){observer.disconnect();for(const t of tiles)for(const a of t.getAnimations())a.cancel();}});
 }
 const swatches=[...document.querySelectorAll('.swatch')];
 for(const swatch of swatches)swatch.addEventListener('click',()=>{
   for(const b of swatches)b.setAttribute('aria-pressed',String(b===swatch));
   document.querySelector('.palette-read').textContent=swatch.textContent+' palette';
 });
-const artFrames=['Full view','Detail: balance','Detail: base'];
-const gallery=document.querySelector('.panel.gallery');
-let frame=0;
-gallery.querySelector('.gallery-next').addEventListener('click',()=>{
-  frame=(frame+1)%artFrames.length;
-  gallery.dataset.frame=String(frame);
-  gallery.querySelector('.gallery-status').textContent=artFrames[frame];
-});
-document.querySelector('[data-copy]').addEventListener('click',async()=>{
-  const s=document.querySelector('.copy-status');
-  try{await navigator.clipboard.writeText(location.origin+'/desktop');s.textContent='Private portfolio link copied.';}catch{s.textContent='You can copy the link from your address bar.';}
+const prompts=['What can I explain in my own words now?','What could I make to test what I learned?','What surprised me, and what would I try next?'];
+let frame=0, promptAnimation;
+const study=document.querySelector('.study'), promptText=study.querySelector('.prompt-text');
+study.querySelector('.gallery-next').addEventListener('click',()=>{
+  frame=(frame+1)%prompts.length;study.dataset.frame=String(frame);
+  promptText.textContent=prompts[frame];study.querySelector('.gallery-status').textContent=(frame+1)+' / '+prompts.length;
+  promptAnimation?.cancel();
+  if(!reduce.matches)promptAnimation=promptText.animate([{opacity:0,translate:'12px 0'},{opacity:1,translate:'0 0'}],{duration:300,easing:glide});
 });
 `;
-const files = new Map([['/desktop',['text/html',markup]],['/desktop.css',['text/css',css]],['/desktop.js',['text/javascript',js]]]);
+const files = new Map([['/',['text/html',markup]],['/desktop',['text/html',markup]],['/desktop.css',['text/css',css]],['/desktop.js',['text/javascript',js]]]);
 export function desktop(request,url){
   const route=files.get(url.pathname);
   if(!route)return null;

@@ -30,7 +30,8 @@ test('idempotent publishing, editable metadata, immutable replacements and rever
   assert.equal(BUCKET.records.size,1);
   assert.equal((await post('/api/files/'+id+'/edit',{title:'Contrats',course:'Semestre 2',version:1},{...owner,origin:'https://another.example.test'})).status,403);
   assert.equal((await post('/api/files/'+id+'/edit',{title:'Contrats',course:'Semestre 2',version:1})).status,200);
-  assert.match(await (await call('/?q=semestre')).text(),/Contrats/);
+  assert.match(await (await call('/admin/files/'+id,{headers:owner})).text(),/Contrats/);
+  assert.doesNotMatch(await (await call('/?q=semestre')).text(),/Contrats/);
   assert.equal((await upload('/api/files/'+id+'/replace',{version:1},'new-name.pdf','updated')).status,409);
   assert.equal((await upload('/api/files/'+id+'/replace',{version:2},'new-name.pdf','updated')).status,200);
   const file=await call('/files/'+id);
@@ -57,7 +58,7 @@ test('legacy imports preserve bytes, avoid duplication and respect unpublishing'
   const {BUCKET,post,call}=fixture(t);
   const key='published/'+original;
   await BUCKET.put(key,'legacy content',{customMetadata:{name:'ancienne.pdf',title:'Ancien document'}});
-  assert.match(await (await call('/')).text(),/Ancien document/);
+  assert.doesNotMatch(await (await call('/')).text(),/Ancien document/);
   assert.equal(await (await call('/files/'+original)).text(),'legacy content');
   assert.equal((await post('/api/library/import',{},viewer)).status,403);
   assert.deepEqual(await (await post('/api/library/import')).json(),{ok:true,imported:1});
@@ -78,10 +79,11 @@ test('bilingual announcements are escaped, editable and hideable',async t=>{
   assert.equal((await post(route,data,viewer)).status,403);
   assert.equal((await post(route,{...data,titleAr:''})).status,400);
   assert.equal((await post(route,data)).status,200);
-  assert.match(await (await call('/')).text(),/&lt;script&gt;texte littéral/);
-  assert.match(await (await call('/?lang=ar')).text(),/موعد الامتحان الجديد/);
+  assert.match(await (await call('/admin',{headers:owner})).text(),/&lt;script&gt;texte littéral/);
+  assert.doesNotMatch(await (await call('/')).text(),/texte littéral/);
+  assert.doesNotMatch(await (await call('/?lang=ar')).text(),/موعد الامتحان الجديد/);
   assert.equal((await post(route,{...data,titleFr:'Examens décalés'})).status,200);
-  assert.match(await (await call('/')).text(),/Examens décalés/);
+  assert.match(await (await call('/admin',{headers:owner})).text(),/Examens décalés/);
   assert.equal((await post(route,{...data,status:'unpublished'})).status,200);
   assert.doesNotMatch(await (await call('/?lang=ar')).text(),/موعد الامتحان الجديد/);
 });
