@@ -16,7 +16,7 @@ test('owner upload and removal; guest downloads; media ranges; safe rendering', 
   assert.equal((await call('/admin')).status,302);
   assert.equal((await call('/admin',{headers:wrong})).status,403);
   assert.match(await (await call('/admin',{headers:owner})).text(),/Upload and publish/);
-  assert.match(await (await call('/')).text(),/No entries yet./);
+  assert.match(await (await call('/')).text(),/Présentation du professeur/);
   const upload=async (headers={})=>{
     const form=new FormData();
     form.set('file',new File(['abcdef'],'demo.mp4'));
