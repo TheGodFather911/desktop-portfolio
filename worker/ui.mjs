@@ -43,6 +43,7 @@ if(!still.matches&&matchMedia("(hover: hover) and (pointer: fine)").matches){
 for (const form of document.querySelectorAll("form[data-admin-action]")) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
+    if(form.dataset.confirm&&!window.confirm(form.dataset.confirm))return;
     const button=form.querySelector('button[type="submit"]'), status=form.querySelector('[role="status"]');
     const fields=new FormData(form), multipart=form.hasAttribute("data-multipart");
     if(multipart){

@@ -44,6 +44,6 @@ export function memoryBucket(records=new Map()){
     },
     async head(key){return records.get(key);},
     async get(key,{range}={}){const o=records.get(key);if(!o)return null;const bytes=range?o.data.slice(range.offset,range.offset+range.length):o.data;return {body:new Response(bytes).body};},
-    async delete(key){records.delete(key);}
+    async delete(keys){for(const key of Array.isArray(keys)?keys:[keys])records.delete(key);}
   };
 }

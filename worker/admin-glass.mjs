@@ -204,4 +204,8 @@ export const adminGlass = `
 .admin-page .admin-auth{max-width:34rem;margin:clamp(30px,8vh,80px) auto}
 .admin-page .admin-auth form{display:grid;gap:16px;margin-block:18px}
 .admin-page .admin-auth [role="alert"]{color:var(--danger)}
+.admin-page .admin-danger,.admin-page .admin-announcement>.admin-delete-form{border-color:color-mix(in srgb,var(--danger) 42%,transparent)}
+.admin-page .admin-announcement>.admin-delete-form{border-block-start:1px solid;padding-block-start:1rem;margin-block-start:1rem}
+.admin-page .button.danger{border:1px solid var(--danger);color:var(--danger);background:transparent}
+.admin-page .button.danger:hover{background:color-mix(in srgb,var(--danger) 16%,transparent)}
 `;

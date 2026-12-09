@@ -48,3 +48,10 @@ export const portfolioAdminRate = sqliteTable("portfolio_admin_rate", {
   windowUntil: integer("window_until").notNull(),
   attempts: integer().notNull(),
 });
+
+// Keep only the identifiers of permanently deleted items so stale forms and
+// imports cannot recreate them. No titles, text, or file metadata is retained.
+export const libraryDeletedItems = sqliteTable("library_deleted_items", {
+  kind: text().notNull(),
+  itemId: text("item_id").notNull(),
+}, (t) => [primaryKey({columns:[t.kind,t.itemId]})]);

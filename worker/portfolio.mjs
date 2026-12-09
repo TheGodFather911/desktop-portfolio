@@ -5,7 +5,7 @@ import { style, client, previewClient } from "./ui.mjs";
 
 import { officePage } from "./office-page.mjs";
 
-import { getResource, importLegacy, listResources, listRevisions, getRevision, publishResource, updateResource, announcements, saveAnnouncement } from "./library-store.mjs";
+import { deleteAnnouncement, deleteResource, getResource, importLegacy, listResources, listRevisions, getRevision, publishResource, updateResource, announcements, saveAnnouncement } from "./library-store.mjs";
 import { adminHome, adminResource } from "./library-admin.mjs";
 import { FormIssue, bounded, fieldForm, uploadForm, versionOf } from "./library-forms.mjs";
 const IDENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -116,15 +116,29 @@ async function handle(r,u,e,previewEnabled){
       const section=form.get("section")??"courses", audience_language=form.get("audienceLanguage")??"both", status=form.get("status")??"published";
       if(!validPlacement(section,audience_language)||!["published","unpublished"].includes(status))return json({error:"Choose a valid site section, language, and visibility."},400);
       const result=await publishResource(db,b,id,file,{name,title:bounded(form.get("title"),100)||name,description:bounded(form.get("description"),400),course:bounded(form.get("course"),100),section,audience_language,status});
+      if(result.deleted)return json({error:"This upload was permanently deleted. Start a new upload."},410);
+      if(result.deleting)return json({error:"This resource is being permanently deleted."},409);
       return json({ok:true,id,url:"/files/"+id},result.created?201:200);
     }
     const [, , group, id, action, extra]=path.split("/");
     if(!IDENT.test(id||"")||extra!==undefined)return json({error:"Item not found."},404);
+    if(action==="delete"&&r.method==="POST"&&(group==="files"||group==="announcements")){
+      const form=await fieldForm(r);
+      if(form.get("confirm")!=="permanent")return json({error:"Confirm permanent deletion first."},400);
+      if(group==="announcements"){
+        return await deleteAnnouncement(db,id)?json({ok:true}):json({error:"Announcement not found."},404);
+      }
+      const result=await deleteResource(db,b,id,versionOf(form));
+      if(result===503)return json({error:"The file is hidden while deletion is pending. Try Delete again to finish."},503);
+      if(result===409)return json({error:"The file changed. Reload before deleting."},409);
+      if(result===404)return json({error:"File not found."},404);
+      return json({ok:true});
+    }
     if(group==="announcements"&&action===undefined&&r.method==="POST"){
       const f=await fieldForm(r);
       const data={titleFr:bounded(f.get("titleFr"),140),bodyFr:bounded(f.get("bodyFr"),2500),titleAr:bounded(f.get("titleAr"),140),bodyAr:bounded(f.get("bodyAr"),2500),status:f.get("status")};
       if(!data.titleFr||!data.bodyFr||Boolean(data.titleAr)!==Boolean(data.bodyAr)||!["published","unpublished"].includes(data.status))return json({error:"Add the French title and text. If using Arabic, fill in both Arabic fields."},400);
-      await saveAnnouncement(db,id,data);
+      if(!await saveAnnouncement(db,id,data))return json({error:"This announcement was permanently deleted."},410);
       return json({ok:true});
     }
     if(group!=="files")return json({error:"Item not found."},404);

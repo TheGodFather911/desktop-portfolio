@@ -126,3 +126,78 @@ test('admin placement, language, and drafts all match the student site',async t=
   assert.doesNotMatch(JSON.stringify(await publicContent()),/Article révisé/);
   assert.equal((await call('/files/'+id)).status,404);
 });
+
+test('permanent resource deletion removes current bytes, prior versions, and website listings',async t=>{
+  const {DB,BUCKET,call,post,upload,page,publicContent,owner}=await fixture(t);
+  assert.equal((await upload('/api/files',{uploadId:id,title:'To remove'},'before.pdf','first')).status,201);
+  assert.equal((await upload('/api/files/'+id+'/replace',{version:1},'after.pdf','second')).status,200);
+  // Leftover bytes in the same resource namespace are removed, but another upload is not.
+  await BUCKET.put('library/'+id+'/staged','orphaned bytes');
+  await BUCKET.put('published/'+original,'keep this',{customMetadata:{name:'keep.pdf'}});
+  const path='/api/files/'+id+'/delete';
+  const form={version:2,confirm:'permanent'};
+  assert.match(await (await call('/admin/files/'+id,{headers:owner})).text(),/Delete resource permanently/);
+  assert.equal((await post(path,form,viewer)).status,403);
+  assert.equal((await post(path,form,{...owner,origin:'https://outside.example.test'})).status,403);
+  assert.equal((await post(path,{version:2})).status,400);
+  assert.equal((await post(path,{...form,version:1})).status,409);
+  assert.match(await page('fr'),/To remove/);
+  assert.equal((await post(path,form)).status,200);
+  assert.doesNotMatch(await page('fr'),/To remove/);
+  assert.doesNotMatch(JSON.stringify(await publicContent()),/To remove/);
+  assert.equal((await call('/files/'+id)).status,404);
+  assert.equal((await call('/admin/files/'+id+'/revisions/1',{headers:owner})).status,404);
+  assert.equal((await call('/admin/files/'+id,{headers:owner})).status,404);
+  assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM library_resources WHERE id=?').bind(id).first()).n,0);
+  assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM library_revisions WHERE resource_id=?').bind(id).first()).n,0);
+  assert.deepEqual([...BUCKET.records.keys()],['published/'+original]);
+  assert.equal((await post(path,form)).status,200);
+  assert.equal((await upload('/api/files',{uploadId:id,title:'Stale upload'},'stale.pdf','stale')).status,410);
+});
+
+test('a storage failure keeps the file hidden and owners can finish deleting it',async t=>{
+  const {BUCKET,call,post,upload,owner}=await fixture(t);
+  assert.equal((await upload('/api/files',{uploadId:id},'retry.pdf','contents')).status,201);
+  const del=BUCKET.delete;
+  BUCKET.delete=async keys=>{if(Array.isArray(keys))throw new Error('fixture storage error');return del(keys);};
+  const path='/api/files/'+id+'/delete',form={version:1,confirm:'permanent'};
+  assert.equal((await post(path,form)).status,503);
+  assert.equal((await call('/files/'+id)).status,404);
+  assert.equal((await call('/admin/files/'+id+'/revisions/1',{headers:owner})).status,404);
+  assert.match(await (await call('/admin/files/'+id,{headers:owner})).text(),/Retry permanent deletion/);
+  assert.equal((await post('/api/files/'+id+'/visibility',{version:2,status:'published'})).status,409);
+  BUCKET.delete=del;
+  assert.equal((await post(path,form)).status,200);
+  assert.equal(BUCKET.records.size,0);
+});
+
+test('older archived uploads can be deleted without restoring them',async t=>{
+  const {BUCKET,call,post,page}=await fixture(t), key='published/'+original;
+  await BUCKET.put(key,'archive only',{customMetadata:{name:'old.pdf',title:'Uncatalogued file'}});
+  assert.equal((await post('/api/files/'+original+'/delete',{version:1,confirm:'permanent'})).status,200);
+  assert.equal(BUCKET.records.has(key),false);
+  assert.equal((await call('/files/'+original)).status,404);
+  assert.doesNotMatch(await page('fr'),/Uncatalogued file/);
+  // A delayed legacy import cannot restore a permanently deleted catalog ID.
+  await BUCKET.put(key,'delayed old object',{customMetadata:{name:'old.pdf',title:'Uncatalogued file'}});
+  assert.deepEqual(await (await post('/api/library/import')).json(),{ok:true,imported:0});
+  assert.equal((await call('/files/'+original)).status,404);
+});
+
+test('permanent announcement deletion removes both translations and rejects stale saves',async t=>{
+  const {DB,call,post,page,publicContent,owner}=await fixture(t);
+  const path='/api/announcements/'+announcement;
+  const data={titleFr:'À supprimer',bodyFr:'Annonce de test',titleAr:'حذف الإعلان',bodyAr:'إعلان تجريبي',status:'published'};
+  assert.equal((await post(path,data)).status,200);
+  assert.match(await (await call('/admin',{headers:owner})).text(),/Delete announcement permanently/);
+  assert.equal((await post(path+'/delete',{confirm:'permanent'},viewer)).status,403);
+  assert.equal((await post(path+'/delete',{})).status,400);
+  assert.equal((await post(path+'/delete',{confirm:'permanent'})).status,200);
+  assert.doesNotMatch(await page('fr'),/À supprimer/);
+  assert.doesNotMatch(await page('ar'),/حذف الإعلان/);
+  assert.doesNotMatch(JSON.stringify(await publicContent()),/Annonce de test|إعلان تجريبي/);
+  assert.doesNotMatch(await (await call('/admin',{headers:owner})).text(),/À supprimer/);
+  assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM library_announcements').bind().first()).n,0);
+  assert.equal((await post(path,data)).status,410);
+  assert.equal((await post(path+'/delete',{confirm:'permanent'})).status,200);
+});
