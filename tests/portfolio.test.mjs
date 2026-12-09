@@ -1,22 +1,24 @@
+import {adminSettings,adminSession} from "./helpers/admin-auth.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { portfolio } from '../worker/portfolio.mjs';
 import { sqliteD1, memoryBucket } from './helpers/storage.mjs';
 
-test('owner upload and removal; guest downloads; media ranges; safe rendering', async () => {
+test('owner upload and removal; guest downloads; media ranges; safe rendering', async t => {
   const env = {
-    PORTFOLIO_OWNER_EMAIL: 'owner@example.test',
+    ...adminSettings,
     DB: sqliteD1(),
     BUCKET: memoryBucket()
   };
   const base='https://portfolio.example.test';
-  const owner={'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'owner@example.test'};
+  t.after(()=>env.DB.close());
+  const owner=await adminSession(env.DB);
   const wrong={'oai-authenticated-user-id':'visitor','oai-authenticated-user-email':'viewer@example.test'};
   const call=(route,init={})=>portfolio(new Request(base+route,init),env);
-  assert.equal((await call('/admin')).status,302);
-  assert.equal((await call('/admin',{headers:wrong})).status,403);
-  assert.match(await (await call('/admin',{headers:owner})).text(),/Upload and publish/);
-  assert.match(await (await call('/')).text(),/Présentation du professeur/);
+  assert.equal((await call('/admin')).status,303);
+  assert.equal((await call('/admin',{headers:wrong})).status,303);
+  assert.match(await (await call('/admin',{headers:owner})).text(),/Save file/);
+  assert.match(await (await call('/fr')).text(),/Présentation du professeur/);
   const upload=async (headers={})=>{
     const form=new FormData();
     form.set('file',new File(['abcdef'],'demo.mp4'));
@@ -31,8 +33,9 @@ test('owner upload and removal; guest downloads; media ranges; safe rendering', 
   const response=await upload({...owner,origin:base});
   assert.equal(response.status,201);
   const {url,id}=await response.json();
-  const home=await (await call('/')).text();
-  assert.doesNotMatch(home,/unsafe|demo\.mp4/);
+  const home=await (await call('/fr')).text();
+  assert.match(home,/&lt;script&gt;unsafe&lt;\/script&gt;/);
+  assert.doesNotMatch(home,/<script>unsafe|demo\.mp4/);
   assert.match(await (await call('/admin',{headers:owner})).text(),/&lt;script&gt;unsafe&lt;\/script&gt;/);
   const file=await call(url);
   assert.equal(await file.text(),'abcdef');

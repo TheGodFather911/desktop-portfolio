@@ -1,36 +1,53 @@
-import { test } from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import { portfolio } from '../worker/portfolio.mjs';
-import { Script } from 'node:vm';
-import { routes } from '../worker/academic-copy.mjs';
-const request = (path, method='GET') => portfolio(new Request('https://portfolio.test'+path,{method}),{});
-test('the learning desktop serves French and Arabic academic pages and excludes old page content', async () => {
-  const page=request('/');
-  assert.equal(page.status,200);
-  assert.equal(page.headers.get('content-language'),'fr');
-  assert.match(page.headers.get('content-security-policy'),/script-src 'self'/);
-  const html=await page.text();
-  assert.match(html,/<title>Portfolio universitaire de droit<\/title>/);
-  assert.equal((html.match(/<section class="panel home-/g)||[]).length,2);
-  assert.match(html,/Présentation du professeur/);
-  assert.match(html,/Comprendre le droit/);
-  assert.doesNotMatch(html,/class="dock"|Ressources récentes|Aucune ressource publiée|class="phone"/);
-  for(const id of ['home','courses','practice','news','about','research','contact']){
-    const fr=await request(routes.fr[id]).text(), ar=await request(routes.ar[id]).text();
-    assert.match(fr,/<html lang="fr" dir="ltr">/);
-    assert.match(ar,/<html lang="ar" dir="rtl">/);
-    assert.ok(fr.includes('href="'+routes.ar[id]+'">العربية</a>'));
-    assert.ok(ar.includes('href="'+routes.fr[id]+'">FR</a>'));
+import {Script} from 'node:vm';
+import {portfolio} from '../worker/portfolio.mjs';
+import {routes,sections} from '../worker/academic-copy.mjs';
+const request=(path,method='GET')=>portfolio(new Request('https://portfolio.test'+path,{method}),{});
+const anchor=id=>id==='home'?'accueil':routes.fr[id].split('/').at(-1);
+test('French and Arabic each contain all portfolio sections in a single document',async()=>{
+ for(const lang of ['fr','ar']){
+  const path='/'+lang, response=request(path);
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('content-language'),lang);
+  assert.match(response.headers.get('content-security-policy'),/script-src 'self'/);
+  const html=await response.text(), [page,other]=html.split('<template data-language=');
+  assert.ok(page.includes('<html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">'));
+  const ids=[...page.matchAll(/<div class="portfolio-section" id="([^"]+)" data-section="([^"]+)"/g)];
+  assert.deepEqual(new Set(ids.map(m=>m[2])),new Set(sections));
+  assert.equal(ids.length,sections.length);
+  for(const [_,fragment,id] of ids){
+   assert.equal(fragment,anchor(id));
+   assert.ok(page.includes('href="#'+fragment+'"'));
   }
-  assert.doesNotMatch(html,/scales-cinematic|Campus juridique|\/files\/|Jaafar Mohammed|Learning log/i);
-  for(const path of ['/desktop','/?lang=ar','/?lang=fr&view=library','/?type=docs'])assert.equal(await request(path).text(),html);
-  assert.equal(request('/','POST').status,405);
-  assert.equal(await request('/','HEAD').text(),'');
-  const css=request('/desktop.css');
-  assert.match(css.headers.get('content-type'),/text\/css/);
-  assert.match(await css.text(),/prefers-reduced-motion/);
-  const js=request('/desktop.js');
-  assert.match(js.headers.get('content-type'),/text\/javascript/);
-  const client=await js.text();
-  assert.doesNotThrow(()=>new Script(client));
+  assert.ok(other.startsWith('"'+(lang==='fr'?'ar':'fr')+'"'));
+  assert.equal((page.match(/<section class="panel home-/g)||[]).length,2);
+  assert.doesNotMatch(page,/href="\/(?:fr|ar)\/|class="dock"|Ressources récentes|class="phone"|Jaafar Mohammed|Learning log/i);
+ }
+ const fr=await request('/fr').text();
+ assert.match(fr,/Présentation du professeur/);
+ assert.match(fr,/Comprendre le droit/);
+ assert.equal(request('/fr','POST').status,405);
+ assert.equal(await request('/ar','HEAD').text(),'');
+});
+test('old section URLs redirect to their language document and preserve the section',()=>{
+ for(const path of ['/','/desktop','/?lang=ar','/?lang=fr&view=library','/?type=docs']){
+  const response=request(path);
+  assert.equal(response.status,308);
+  assert.equal(response.headers.get('location'),'/fr');
+ }
+ for(const lang of ['fr','ar'])for(const id of sections.filter(id=>id!=='home')){
+  const response=request(routes[lang][id]);
+  assert.equal(response.status,308);
+  assert.equal(response.headers.get('location'),'/'+lang+'#'+anchor(id));
+ }
+});
+test('section animations are included with a reduced-motion alternative',async()=>{
+ const css=await request('/desktop.css').text();
+ assert.match(css,/main\.section-enter\{animation:section-in/);
+ assert.match(css,/prefers-reduced-motion/);
+ const js=await request('/desktop.js').text();
+ assert.doesNotThrow(()=>new Script(js));
+ assert.match(js,/history\.pushState\(\{portfolioSection:key\},'',path\)/);
+ assert.match(js,/addEventListener\('popstate'/);
 });

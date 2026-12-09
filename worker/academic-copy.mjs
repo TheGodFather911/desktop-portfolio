@@ -7,7 +7,7 @@ export const content = {
  fr:{
   title:'Portfolio universitaire de droit',nav:'Navigation du portfolio',skip:'Aller au contenu',
   labels:{home:'Accueil',courses:'Cours',practice:'TD et examens',news:'Actualités',about:'À propos',research:'Publications',contact:'Contact'},
-  homePage:{professor:'Présentation du professeur',profile:'Ce portfolio présente l’activité d’enseignement du professeur. Sa biographie, son établissement et ses domaines de spécialité seront ajoutés après validation.',law:'Comprendre le droit',definition:'Le droit est l’ensemble des règles qui organisent la vie en société. Il définit les droits et les obligations et aide à résoudre les différends.',purpose:'Ce site réunit les supports de cours, les travaux dirigés, les sujets d’examen et leurs corrigés. Il propose une interface en français et en arabe.'},
+  homePage:{professor:'Présentation du professeur',profile:'Ce portfolio présente le parcours du professeur et les ressources qui accompagnent son enseignement du droit.',profileStatus:'Biographie et affiliation à confirmer',purposeTitle:'À quoi sert ce site ?',law:'Comprendre le droit',definition:'Le droit est l’ensemble des règles qui organisent la vie en société. Il définit les droits et les obligations et aide à résoudre les différends.',purpose:'Ce site réunit les supports de cours, les travaux dirigés, les sujets d’examen et leurs corrigés. Il propose une interface en français et en arabe.'},
   role:'Enseignant universitaire en droit',
   empty:'Aucun document publié pour le moment.',
   pages:{
@@ -22,7 +22,7 @@ export const content = {
  ar:{
   title:'الملف الأكاديمي لتدريس القانون',nav:'التنقّل في الملف الأكاديمي',skip:'انتقل إلى المحتوى',
   labels:{home:'الرئيسية',courses:'الدروس',practice:'التمارين والامتحانات',news:'الإعلانات',about:'عن الأستاذ',research:'المنشورات',contact:'التواصل'},
-  homePage:{professor:'نبذة عن الأستاذ',profile:'يعرّف هذا الملف بالنشاط التدريسي للأستاذ. ستُضاف نبذته ومؤسسته ومجالات تخصصه بعد اعتمادها.',law:'مدخل إلى القانون',definition:'القانون مجموعة من القواعد التي تنظّم الحياة في المجتمع. وهو يحدّد الحقوق والواجبات ويساعد على تسوية النزاعات.',purpose:'يجمع الموقع وثائق الدروس والأعمال الموجّهة ومواضيع الامتحانات وتصحيحاتها، بواجهة متاحة بالعربية والفرنسية.'},
+  homePage:{professor:'نبذة عن الأستاذ',profile:'يعرّف هذا الملف بمسار الأستاذ، ويجمع الموارد التي ترافق تدريسه الجامعي للقانون.',profileStatus:'النبذة والمؤسسة في انتظار الاعتماد',purposeTitle:'ما الغرض من هذا الموقع؟',law:'مدخل إلى القانون',definition:'القانون مجموعة من القواعد التي تنظّم الحياة في المجتمع. وهو يحدّد الحقوق والواجبات ويساعد على تسوية النزاعات.',purpose:'يجمع الموقع وثائق الدروس والأعمال الموجّهة ومواضيع الامتحانات وتصحيحاتها، بواجهة متاحة بالعربية والفرنسية.'},
   role:'أستاذ جامعي في القانون',
   empty:'لم تُنشر وثائق بعد.',
   pages:{

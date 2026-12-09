@@ -7,6 +7,8 @@ export const libraryResources = sqliteTable("library_resources", {
   title: text().notNull(),
   description: text().notNull().default(""),
   course: text().notNull().default(""),
+  section: text().notNull().default("courses"),
+  audienceLanguage: text("audience_language").notNull().default("both"),
   size: integer().notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
@@ -33,3 +35,16 @@ export const libraryAnnouncements = sqliteTable("library_announcements", {
   status: text().notNull().default("published"),
   updatedAt: text("updated_at").notNull(),
 }, (t) => [index("library_announcements_status_date").on(t.status,t.updatedAt)]);
+
+export const portfolioAdminSessions = sqliteTable("portfolio_admin_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id").notNull(),
+  email: text().notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, (t) => [index("portfolio_admin_session_expiry").on(t.expiresAt)]);
+
+export const portfolioAdminRate = sqliteTable("portfolio_admin_rate", {
+  rateKey: text("rate_key").primaryKey(),
+  windowUntil: integer("window_until").notNull(),
+  attempts: integer().notNull(),
+});

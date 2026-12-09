@@ -1,3 +1,5 @@
+import { adminAuth, hasAdminSession } from "./admin-auth.mjs";
+import { academicFragments, readAcademicLibrary, validPlacement } from "./academic-library.mjs";
 import { desktop } from "./desktop.mjs";
 import { style, client, previewClient } from "./ui.mjs";
 
@@ -17,17 +19,19 @@ const options = (headers={}) => ({...defaults,...headers});
 const respond = (body,status=200,headers={}) => new Response(body,{status,headers:options(headers)});
 const json = (value,status=200) => respond(JSON.stringify(value),status,{"content-type":"application/json; charset=utf-8"});
 const extension = name => name.includes(".") ? name.split(".").pop().toLowerCase() : "";
-const isOwner = (r,e) => {
-  const owner = e.PORTFOLIO_OWNER_EMAIL?.trim().toLowerCase();
-  return Boolean(owner && r.headers.get("oai-authenticated-user-id") && r.headers.get("oai-authenticated-user-email")?.trim().toLowerCase() === owner);
-};
 const sameOrigin = (r,u) => r.headers.get("origin") === u.origin &&
   (!r.headers.has("sec-fetch-site") || r.headers.get("sec-fetch-site") === "same-origin");
-const signIn = "/signin-with-chatgpt?return_to=%2Fadmin";
+const authPaths = new Set(["/admin/login","/admin/logout"]);
+const previewAuthPaths = new Set(["/admin/preview-auth.js","/admin/preview-session"]);
 function doc(title,body,admin=false){
-  return "<!doctype html><html class=\"admin-page\" lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"description\" content=\"Selected work and downloadable files.\"><title>"+safe(title)+"</title><link rel=\"stylesheet\" href=\"/portfolio.css\">"+(admin?"<script src=\"/admin.js\" defer></script>":"")+"</head><body><a class=\"skip\" href=\"#main\">Skip to content</a><header class=\"shell bar\"><a class=\"brand\" href=\"/\"><span class=\"mark\" aria-hidden=\"true\">§</span> Campus juridique</a><nav aria-label=\"Main navigation\"><a href=\"/#work\">Learning portfolio</a>"+(admin?"<a href=\"/admin\" aria-current=\"page\">Admin</a>":"")+"</nav></header><main class=\"shell\" id=\"main\">"+body+"</main><footer class=\"shell footer\"><span>Campus juridique · Portfolio</span><a href=\""+(admin?"/signout-with-chatgpt?return_to=%2F":"/admin")+"\">"+(admin?"Sign out":"Admin sign-in")+"</a></footer></body></html>";
+  return "<!doctype html><html class=\"admin-page\" lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"description\" content=\"Selected work and downloadable files.\"><title>"+safe(title)+"</title><link rel=\"stylesheet\" href=\"/portfolio.css\">"+(admin?"<script src=\"/admin.js\" defer></script>":"")+"</head><body><a class=\"skip\" href=\"#main\">Skip to content</a><header class=\"shell bar\"><a class=\"brand\" href=\"/\"><span class=\"mark\" aria-hidden=\"true\">§</span> Campus juridique</a><nav aria-label=\"Main navigation\"><a href=\"/fr\">French site</a><a href=\"/ar\">Arabic site</a>"+(admin?"<a href=\"/admin\" aria-current=\"page\">Admin</a>":"")+"</nav></header><main class=\"shell\" id=\"main\">"+body+"</main><footer class=\"shell footer\"><span>Campus juridique · Portfolio</span>"+(admin?"<form method=\"post\" action=\"/admin/logout\"><button type=\"submit\" class=\"button secondary\">Sign out</button></form>":"<a href=\"/admin\">Admin sign-in</a>")+"</footer></body></html>";
 }
-const html = (title,body,admin=false,status=200) => respond(doc(title,body,admin),status,{"content-type":"text/html; charset=utf-8"});
+// Native form POSTs send Origin: null under no-referrer. Preserve the origin
+// for same-origin admin form submissions without sending referrers off-site.
+const html = (title,body,admin=false,status=200,{connectOrigin}={}) => respond(doc(title,body,admin),status,{
+  "content-type":"text/html; charset=utf-8","referrer-policy":"same-origin",
+  ...(connectOrigin?{"content-security-policy":defaults["content-security-policy"].replace("connect-src 'self';","connect-src 'self' "+connectOrigin+";")}:{})
+});
 function parsedRange(header,n){
   const m=/^bytes=(\d*)-(\d*)$/.exec(header);
   if (!m || !(m[1] || m[2]) || n===0) return null;
@@ -65,17 +69,23 @@ async function download(r,u,bucket,entry,forceAttachment=false){
   const obj=await bucket.get(key,partial?{range:{offset:partial.offset,length:partial.end-partial.offset+1}}:undefined);
   return obj?respond(obj.body,partial?206:200,heads):respond("File not found.",404);
 }
-async function handle(r,u,e){
+async function handle(r,u,e,previewEnabled){
   const path=u.pathname,b=e.BUCKET,db=e.DB;
+  if(path==="/academic-content.json"){
+    if(!["GET","HEAD"].includes(r.method))return respond(null,405,{allow:"GET, HEAD"});
+    if(r.method==="HEAD")return respond(null,b&&db?200:503,{"content-type":"application/json; charset=utf-8"});
+    const data=await readAcademicLibrary(e);
+    return data.ready?json(academicFragments(data)):json({error:"Academic content is unavailable."},503);
+  }
   if(path==="/portfolio.css" || path==="/admin.js" || path==="/previews.js") {
     if(r.method!=="GET" && r.method!=="HEAD") return respond(null,405);
     return respond(r.method==="HEAD"?null:path.endsWith(".css")?style:path==="/previews.js"?previewClient:client,200,{"content-type":path.endsWith(".css")?"text/css; charset=utf-8":"text/javascript; charset=utf-8"});
   }
   if(path==="/office-viewer")return officePage(r,u);
+  if(authPaths.has(path)||previewEnabled&&previewAuthPaths.has(path))return adminAuth(r,u,e,html,previewEnabled);
   if(path==="/admin" || path.startsWith("/admin/files/")){
     if(r.method!=="GET"&&r.method!=="HEAD") return respond("Method not allowed.",405,{allow:"GET, HEAD"});
-    if(!r.headers.get("oai-authenticated-user-id")) return respond(null,302,{location:signIn});
-    if(!isOwner(r,e)) return html("Admin sign-in required",'<section class="panel"><h1>Owner access only</h1><p>Sign in with the ChatGPT account that owns this portfolio.</p><a class="button" href="/signout-with-chatgpt?return_to=%2Fadmin">Switch account</a></section>',false,403);
+    if(!await hasAdminSession(r,e))return respond(null,303,{location:"/admin/login"});
     if(!b||!db)return html("Admin | Campus juridique",adminHome([],[],false),true,503);
     if(path==="/admin"){
       const [current,notes]=await Promise.all([listResources(db,b,{admin:true}),announcements(db,true)]);
@@ -94,7 +104,7 @@ async function handle(r,u,e){
     return html("Manage resource | Campus juridique",adminResource(f,await listRevisions(db,id)),true);
   }
   if(path.startsWith("/api/")){
-    if(!isOwner(r,e)) return json({error:"Owner sign-in required."},403);
+    if(!await hasAdminSession(r,e)) return json({error:"Owner sign-in required."},403);
     if(!sameOrigin(r,u)) return json({error:"This request must come from the admin page."},403);
     if(!b||!db) return json({error:"Library storage is unavailable."},503);
     if(r.method!=="POST"&&r.method!=="DELETE") return json({error:"Method not allowed."},405);
@@ -103,7 +113,9 @@ async function handle(r,u,e){
       const {form,file,name}=await uploadForm(r), supplied=form.get("uploadId");
       if(supplied!==null && !IDENT.test(String(supplied)))return json({error:"Invalid upload reference."},400);
       const id=supplied||crypto.randomUUID();
-      const result=await publishResource(db,b,id,file,{name,title:bounded(form.get("title"),100)||name,description:bounded(form.get("description"),400),course:bounded(form.get("course"),100)});
+      const section=form.get("section")??"courses", audience_language=form.get("audienceLanguage")??"both", status=form.get("status")??"published";
+      if(!validPlacement(section,audience_language)||!["published","unpublished"].includes(status))return json({error:"Choose a valid site section, language, and visibility."},400);
+      const result=await publishResource(db,b,id,file,{name,title:bounded(form.get("title"),100)||name,description:bounded(form.get("description"),400),course:bounded(form.get("course"),100),section,audience_language,status});
       return json({ok:true,id,url:"/files/"+id},result.created?201:200);
     }
     const [, , group, id, action, extra]=path.split("/");
@@ -129,7 +141,9 @@ async function handle(r,u,e){
       if(action==="edit"){
         const title=bounded(f.get("title"),100);
         if(!title)return json({error:"Add a title."},400);
-        change={version,title,description:bounded(f.get("description"),400),course:bounded(f.get("course"),100)};
+        const section=f.get("section"), audience_language=f.get("audienceLanguage");
+        if((section!==null||audience_language!==null)&&!validPlacement(section,audience_language))return json({error:"Choose a valid site section and language."},400);
+        change={version,title,description:bounded(f.get("description"),400),course:bounded(f.get("course"),100),section,audience_language};
       }else{
         const status=f.get("status");
         if(!["published","unpublished"].includes(status))return json({error:"Invalid visibility."},400);
@@ -151,12 +165,15 @@ async function handle(r,u,e){
   }
   return respond("Not found.",404);
 }
-export function portfolio(r,e) {
+export function portfolio(r,e,{previewEnabled=false}={}) {
   const u=new URL(r.url);
-  const desktopResponse=desktop(r,u);
+  const desktopResponse=desktop(r,u,e.DB?()=>readAcademicLibrary(e).catch(err=>{
+    console.error("Academic library unavailable",err?.name);
+    return {ready:false};
+  }):undefined);
   if(desktopResponse)return desktopResponse;
-  if(!(u.pathname==="/portfolio.css"||u.pathname==="/admin"||u.pathname.startsWith("/admin/files/")||u.pathname==="/admin.js"||u.pathname==="/office-viewer"||u.pathname==="/previews.js"||u.pathname==="/api/files"||u.pathname.startsWith("/api/files/")||u.pathname.startsWith("/api/announcements/")||u.pathname==="/api/library/import"||u.pathname.startsWith("/files/"))) return null;
-  return handle(r,u,e).catch(err=>{
+  if(!(u.pathname==="/academic-content.json"||u.pathname==="/portfolio.css"||authPaths.has(u.pathname)||previewEnabled&&previewAuthPaths.has(u.pathname)||u.pathname==="/admin"||u.pathname.startsWith("/admin/files/")||u.pathname==="/admin.js"||u.pathname==="/office-viewer"||u.pathname==="/previews.js"||u.pathname==="/api/files"||u.pathname.startsWith("/api/files/")||u.pathname.startsWith("/api/announcements/")||u.pathname==="/api/library/import"||u.pathname.startsWith("/files/"))) return null;
+  return handle(r,u,e,previewEnabled).catch(err=>{
     if(err instanceof FormIssue)return json({error:err.message},err.status);
     console.error("Portfolio request failed",err?.name);
     return u.pathname.startsWith("/api/")?json({error:"Something went wrong. Try again."},500):respond("Something went wrong. Try again.",500);

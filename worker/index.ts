@@ -13,7 +13,7 @@ const worker = {
         headers: {"content-type":"text/javascript; charset=utf-8","x-content-type-options":"nosniff","cache-control":"private, max-age=3600",allow:"GET, HEAD"},
       });
     }
-    const result = portfolio(request, env);
+    const result = portfolio(request, env, { previewEnabled: import.meta.env.DEV });
     if (result) return result;
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and

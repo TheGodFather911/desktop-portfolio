@@ -2,8 +2,44 @@ import { referenceStyle } from "./reference-style.mjs";
 import { modernStyle } from "./modern-style.mjs";
 import { cinematicStyle } from "./cinematic-style.mjs";
 import { editorialStyle } from "./editorial-style.mjs";
-export const style = editorialStyle + cinematicStyle + modernStyle + referenceStyle;
+import { adminGlass } from "./admin-glass.mjs";
+export const style = editorialStyle + cinematicStyle + modernStyle + referenceStyle + adminGlass;
 export const client = `
+// Cards fade in on scroll and tilt under the pointer. Reduced motion keeps them still.
+const still=matchMedia("(prefers-reduced-motion: reduce)");
+const cards=Array.from(document.querySelectorAll(".panel,.catalog-panel,.file,.admin-overview>div,.intro-admin"));
+if(!still.matches&&("IntersectionObserver" in window)){
+  document.documentElement.classList.add("motion");
+  const watch=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      entry.target.classList.add("is-in");
+      watch.unobserve(entry.target);
+    }
+  },{rootMargin:"0px 0px -6% 0px",threshold:.06});
+  for(const card of cards){card.classList.add("anim");watch.observe(card);}
+}
+if(!still.matches&&matchMedia("(hover: hover) and (pointer: fine)").matches){
+  const tilt=(card,event)=>{
+    const box=card.getBoundingClientRect();
+    const x=(event.clientX-box.left)/box.width, y=(event.clientY-box.top)/box.height;
+    card.classList.add("is-tilting");
+    card.style.setProperty("--ry",((x-.5)*6).toFixed(2)+"deg");
+    card.style.setProperty("--rx",((.5-y)*5).toFixed(2)+"deg");
+    card.style.setProperty("--mx",(x*100).toFixed(1)+"%");
+    card.style.setProperty("--my",(y*100).toFixed(1)+"%");
+  };
+  const flat=card=>{
+    card.classList.remove("is-tilting");
+    card.style.setProperty("--rx","0deg");
+    card.style.setProperty("--ry","0deg");
+  };
+  for(const card of cards){
+    card.addEventListener("pointermove",event=>tilt(card,event),{passive:true});
+    card.addEventListener("pointerleave",()=>flat(card));
+    card.addEventListener("pointercancel",()=>flat(card));
+  }
+}
 for (const form of document.querySelectorAll("form[data-admin-action]")) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -27,6 +63,11 @@ for (const form of document.querySelectorAll("form[data-admin-action]")) {
       const result=await res.json().catch(()=>({}));
       if(!res.ok)throw new Error(result.error||"Could not save. Try again.");
       status.textContent="Saved.";
+      try{if("BroadcastChannel" in window){
+        const channel=new BroadcastChannel("portfolio-content");
+        channel.postMessage("updated");
+        channel.close();
+      }}catch{}
       const next=new URL(form.dataset.next,location.href);
       if(next.pathname===location.pathname){
         if(location.hash!==next.hash)location.hash=next.hash;

@@ -2,10 +2,10 @@
 export const LEGACY_PREFIX = "published/";
 const bind=(db,sql,...params)=>db.prepare(sql).bind(...params);
 const iso=()=>new Date().toISOString();
-const columns="id,object_key,name,title,description,course,size,created_at,updated_at,status,version,revision";
+const columns="id,object_key,name,title,description,course,section,audience_language,size,created_at,updated_at,status,version,revision";
 const rowFrom=(row)=>({...row,date:row.created_at});
 function legacy(id,o){
-  return {id,object_key:o.key,name:o.customMetadata?.name||"download",title:o.customMetadata?.title||o.customMetadata?.name||"Download",description:o.customMetadata?.description||"",course:"",size:o.size,date:new Date(o.uploaded).toISOString(),status:"published",version:1,revision:1};
+  return {id,object_key:o.key,name:o.customMetadata?.name||"download",title:o.customMetadata?.title||o.customMetadata?.name||"Download",description:o.customMetadata?.description||"",course:"",section:"courses",audience_language:"both",size:o.size,date:new Date(o.uploaded).toISOString(),status:"published",version:1,revision:1};
 }
 const selected=(db,id)=>bind(db,"SELECT "+columns+" FROM library_resources WHERE id = ?",id).first();
 export async function getResource(db,bucket,id){
@@ -25,8 +25,8 @@ async function legacyRows(bucket){
   return out;
 }
 const insert=(db,f,now)=>bind(db,
-  "INSERT OR IGNORE INTO library_resources ("+columns+") VALUES (?,?,?,?,?,?,?,?,?,?,1,1)",
-  f.id,f.object_key,f.name,f.title,f.description,f.course,f.size,f.date||now,now,f.status||"published"
+  "INSERT OR IGNORE INTO library_resources ("+columns+") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,1)",
+  f.id,f.object_key,f.name,f.title,f.description,f.course,f.section||"courses",f.audience_language||"both",f.size,f.date||now,now,f.status||"published"
 );
 const history=(db,f,rev)=>bind(db,
   "INSERT OR IGNORE INTO library_revisions (resource_id,revision,object_key,name,size,created_at) SELECT id,revision,object_key,name,size,updated_at FROM library_resources WHERE id=? AND revision=? AND object_key=?",
@@ -82,7 +82,8 @@ export async function updateResource(db,bucket,id,change){
   let old=await getResource(db,bucket,id);
   if(!old)return 404;
   if(!old.updated_at){
-    await adopt(db,old);
+    // Do not restore an archived upload merely because its details were edited.
+    await adopt(db,{...old,status:"unpublished"});
     old=rowFrom(await selected(db,id));
   }
   if(old.version!==change.version)return 409;
@@ -93,8 +94,8 @@ export async function updateResource(db,bucket,id,change){
     name=change.name;bytes=replacement.size;revision++;
     await bucket.put(object_key,replacement,{httpMetadata:{contentType:"application/octet-stream"}});
   }
-  const update=bind(db,"UPDATE library_resources SET object_key=?, name=?, title=?, description=?, course=?, size=?, updated_at=?, status=?, version=version+1, revision=? WHERE id=? AND version=?",
-    object_key,name,change.title??old.title,change.description??old.description,change.course??old.course,bytes,now,change.status??old.status,revision,id,change.version);
+  const update=bind(db,"UPDATE library_resources SET object_key=?, name=?, title=?, description=?, course=?, section=?, audience_language=?, size=?, updated_at=?, status=?, version=version+1, revision=? WHERE id=? AND version=?",
+    object_key,name,change.title??old.title,change.description??old.description,change.course??old.course,change.section??old.section,change.audience_language??old.audience_language,bytes,now,change.status??old.status,revision,id,change.version);
   const queries=replacement?[update,history(db,{id,object_key},revision)]:[update];
   const [result]=await db.batch(queries);
   if(!result.meta?.changes){
@@ -106,11 +107,18 @@ export async function updateResource(db,bucket,id,change){
 
 export async function announcements(db,admin=false){
   if(!db)return [];
-  const sql=admin?"SELECT * FROM library_announcements ORDER BY updated_at DESC LIMIT 100":"SELECT * FROM library_announcements WHERE status='published' ORDER BY updated_at DESC LIMIT 12";
+  const sql=admin?"SELECT * FROM library_announcements ORDER BY updated_at DESC, id DESC":"SELECT * FROM library_announcements WHERE status='published' ORDER BY updated_at DESC, id DESC";
   const {results}=await db.prepare(sql).all();
   return results;
 }
 export async function saveAnnouncement(db,id,f){
   await bind(db,"INSERT INTO library_announcements (id,title_fr,body_fr,title_ar,body_ar,status,updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title_fr=excluded.title_fr,body_fr=excluded.body_fr,title_ar=excluded.title_ar,body_ar=excluded.body_ar,status=excluded.status,updated_at=excluded.updated_at",
     id,f.titleFr,f.bodyFr,f.titleAr,f.bodyAr,f.status,iso()).run();
+}
+
+// Only D1 catalog entries appear on the student site. Archived legacy objects
+// do not reappear until the owner explicitly imports them.
+export async function publishedResources(db){
+  const {results}=await db.prepare("SELECT id,title,description,course,section,audience_language FROM library_resources WHERE status='published' ORDER BY created_at DESC, id DESC").all();
+  return results;
 }
