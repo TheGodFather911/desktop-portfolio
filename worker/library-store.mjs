@@ -132,13 +132,15 @@ export async function deleteResource(db,bucket,id,version){
     // immutable versions, live in these two non-overlapping key locations.
     const prefix="library/"+id+"/";
     await bucket.delete(LEGACY_PREFIX+id);
+    const keys=[];
     let cursor;
     do{
       const page=await bucket.list({prefix,limit:500,cursor});
-      const keys=page.objects.map(object=>object.key).filter(key=>key.startsWith(prefix));
-      if(keys.length)await bucket.delete(keys);
+      keys.push(...page.objects.map(object=>object.key).filter(key=>key.startsWith(prefix)));
       cursor=page.truncated?page.cursor:undefined;
     }while(cursor);
+    // Finish pagination before deleting so offset-based listings cannot skip objects.
+    for(let i=0;i<keys.length;i+=500)await bucket.delete(keys.slice(i,i+500));
     await db.batch([
       bind(db,"INSERT OR IGNORE INTO library_deleted_items (kind,item_id) VALUES ('resource',?)",id),
       bind(db,"DELETE FROM library_revisions WHERE resource_id=?",id),
