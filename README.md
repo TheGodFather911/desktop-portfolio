@@ -2,6 +2,28 @@
 
 A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
 
+## Review and release the law portfolio
+
+The student site is served at `/fr` and `/ar`. Both routes use the same Worker and the published library. To check a branch without deploying it:
+
+```sh
+node --test tests/*.test.mjs
+npm run install:ci
+npm run dev
+```
+
+Open the preview URL printed by the dev server. For an isolated preview, use local bindings and sample data, not production credentials.
+
+Merging a pull request updates the repository. It does not publish to the standalone Cloudflare Worker in the manual release setup. To prepare the same standalone bundle used by that Worker, run these commands after installing dependencies:
+
+```sh
+node scripts/build-office-preview.mjs
+npm exec -- esbuild worker/cloudflare-entry.mjs --bundle --format=esm --platform=browser --target=es2022 --outfile=outputs/law-portfolio.mjs
+```
+
+These commands build locally and do not deploy. Keep the generated bundle and credentials out of Git. When ready to release, deploy the reviewed bundle to the existing Worker with its current bindings, then verify both language pages and a published resource. No database migration is needed for the Purple Jazz redesign.
+
+
 ## Prerequisites
 
 - Node.js `>=22.13.0`

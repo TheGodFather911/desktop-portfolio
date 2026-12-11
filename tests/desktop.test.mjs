@@ -13,16 +13,20 @@ test('French and Arabic each contain all portfolio sections in a single document
   assert.match(response.headers.get('content-security-policy'),/script-src 'self'/);
   const html=await response.text(), [page,other]=html.split('<template data-language=');
   assert.ok(page.includes('<html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">'));
-  const ids=[...page.matchAll(/<div class="portfolio-section" id="([^"]+)" data-section="([^"]+)"/g)];
+  const ids=[...page.matchAll(/<article (?:class="window" )?id="([^"]+)" data-page="([^"]+)"/g)];
   assert.deepEqual(new Set(ids.map(m=>m[2])),new Set(sections));
   assert.equal(ids.length,sections.length);
   for(const [_,fragment,id] of ids){
    assert.equal(fragment,anchor(id));
    assert.ok(page.includes('href="#'+fragment+'"'));
   }
+  assert.equal((page.match(/class="glyph app-tile" data-app="/g)||[]).length,7);
+  assert.equal((page.match(/data-live="/g)||[]).length,4);
+  assert.match(page,/class="spotlight"/);
+  assert.match(page,/class="window-max"/);
   assert.ok(other.startsWith('"'+(lang==='fr'?'ar':'fr')+'"'));
-  assert.equal((page.match(/<section class="panel home-/g)||[]).length,2);
-  assert.doesNotMatch(page,/href="\/(?:fr|ar)\/|class="dock"|Ressources récentes|class="phone"|Jaafar Mohammed|Learning log/i);
+  assert.equal((page.match(/<section class="card (?:profile|law)"/g)||[]).length,2);
+  assert.doesNotMatch(page,/href="\/(?:fr|ar)\/|Ressources récentes|class="phone"|Jaafar Mohammed|Learning log/i);
  }
  const fr=await request('/fr').text();
  assert.match(fr,/Présentation du professeur/);
@@ -44,10 +48,13 @@ test('old section URLs redirect to their language document and preserve the sect
 });
 test('section animations are included with a reduced-motion alternative',async()=>{
  const css=await request('/desktop.css').text();
- assert.match(css,/main\.section-enter\{animation:section-in/);
+ assert.match(css,/main\.app-open .window\.is-fullscreen/);
  assert.match(css,/prefers-reduced-motion/);
  const js=await request('/desktop.js').text();
  assert.doesNotThrow(()=>new Script(js));
- assert.match(js,/history\.pushState\(\{portfolioSection:key\},'',path\)/);
+ assert.match(js,/history\.pushState\(\{portfolioSection:id\},'',path\)/);
+ assert.match(js,/a\.dataset\.id===current\.id&&a\.closest\('\.dock'\)/);
+ assert.match(js,/requestFullscreen/);
+ assert.match(js,/fetch\('\/academic-content\.json'/);
  assert.match(js,/addEventListener\('popstate'/);
 });
