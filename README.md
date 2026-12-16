@@ -2,6 +2,34 @@
 
 A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
 
+## Refract design update
+
+Refract is a complete student-facing theme for Campus juridique. It uses the
+existing French and Arabic pages, section navigation, D1-backed catalog,
+announcements, and file routes. The admin workspace, authentication, storage
+bindings, and migrations are unchanged.
+
+The glass navigation lens uses a dependency-free Rust spring compiled to
+WebAssembly, with a JavaScript fallback and reduced-motion support. It takes
+visual inspiration from [rust-glass](https://github.com/MasterKPG/rust-glass)
+without importing the native framework. The checked-in module is only the
+generated browser payload; rebuilding the site does not require Rust.
+To regenerate the payload after changing the Rust source:
+
+```sh
+rustup target add wasm32-unknown-unknown
+sh scripts/build-lens.sh
+node --test tests/*.test.mjs
+```
+
+The displayed announcement date is the last edit, not the original publication
+date or the date of the event. Published files stay ahead of help and category
+information. On phones all seven navigation options fit without sideways
+scrolling. The review site is fixture-only; merging this PR updates source
+but does not deploy the Cloudflare portfolio. Before deploying, compare the
+candidate with the currently active Worker and verify both languages with a
+published document. No migration or binding change is needed for this design.
+
 ## Prerequisites
 
 - Node.js `>=22.13.0`

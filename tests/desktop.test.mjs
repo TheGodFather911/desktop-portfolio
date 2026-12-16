@@ -44,10 +44,22 @@ test('old section URLs redirect to their language document and preserve the sect
 });
 test('section animations are included with a reduced-motion alternative',async()=>{
  const css=await request('/desktop.css').text();
- assert.match(css,/main\.section-enter\{animation:section-in/);
+ assert.match(css,/main\.section-enter[^\n]+animation:resolve/);
  assert.match(css,/prefers-reduced-motion/);
  const js=await request('/desktop.js').text();
  assert.doesNotThrow(()=>new Script(js));
  assert.match(js,/history\.pushState\(\{portfolioSection:key\},'',path\)/);
  assert.match(js,/addEventListener\('popstate'/);
+});
+test('publication slots lead the resource sections without duplicating main navigation',async()=>{
+ for(const lang of ['fr','ar']){
+  const html=(await request('/'+lang).text()).split('<template data-language=')[0];
+  assert.equal((html.match(/class="nav-indicator" aria-hidden="true"/g)||[]).length,1);
+  assert.equal((html.match(/class="site-nav"/g)||[]).length,1);
+  for(const id of ['courses','practice','research']){
+   const panel=html.split('data-section="'+id+'"')[1].split('class="portfolio-section"')[0];
+   assert.ok(panel.indexOf('data-live="'+id+'"')<panel.indexOf('class="category-list"'));
+   assert.match(panel,/<ul class="category-list">/);
+  }
+ }
 });

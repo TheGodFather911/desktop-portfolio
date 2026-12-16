@@ -88,6 +88,8 @@ test('bilingual announcements are escaped, editable and hideable',async t=>{
   assert.equal((await post(route,data)).status,200);
   assert.match(await (await call('/admin',{headers:owner})).text(),/&lt;script&gt;texte littéral/);
   assert.match(await page('fr'),/&lt;script&gt;texte littéral&lt;\/script&gt;/);
+  assert.match(await page('fr'),/Mis à jour · <time datetime="/);
+  assert.match(await page('ar'),/آخر تحديث · <time datetime="/);
   assert.match(await page('ar'),/موعد الامتحان الجديد/);
   assert.doesNotMatch((await publicContent()).fr.news,/<script>/);
   assert.equal((await post(route,{...data,titleFr:'Examens décalés'})).status,200);
@@ -114,6 +116,10 @@ test('admin placement, language, and drafts all match the student site',async t=
   assert.doesNotMatch(data.fr.practice,/Fiche/);
   assert.doesNotMatch(data.ar.courses,/Fiche/);
   assert.match(await page('ar'),/Fiche &lt;contrats&gt;/);
+  const rendered=(await page('ar')).split('data-section="practice"')[1].split('data-section="news"')[0];
+  assert.match(rendered,/data-file-filter[^>]*>/);
+  assert.ok(rendered.indexOf('/files/'+id)<rendered.indexOf('class="category-list"'));
+
   assert.doesNotMatch(await page('fr'),/Fiche/);
   assert.equal(await (await call('/files/'+id)).text(),'file');
   assert.equal((await post('/api/files/'+id+'/edit',{version:2,title:'Article révisé',section:'research',audienceLanguage:'both'})).status,200);
