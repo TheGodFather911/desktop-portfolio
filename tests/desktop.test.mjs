@@ -51,3 +51,15 @@ test('section animations are included with a reduced-motion alternative',async()
  assert.match(js,/history\.pushState\(\{portfolioSection:key\},'',path\)/);
  assert.match(js,/addEventListener\('popstate'/);
 });
+test('publication slots lead the resource sections without duplicating main navigation',async()=>{
+ for(const lang of ['fr','ar']){
+  const html=(await request('/'+lang).text()).split('<template data-language=')[0];
+  assert.equal((html.match(/class="nav-indicator" aria-hidden="true"/g)||[]).length,1);
+  assert.equal((html.match(/class="site-nav"/g)||[]).length,1);
+  for(const id of ['courses','practice','research']){
+   const panel=html.split('data-section="'+id+'"')[1].split('class="portfolio-section"')[0];
+   assert.ok(panel.indexOf('data-live="'+id+'"')<panel.indexOf('class="category-list"'));
+   assert.match(panel,/<ul class="category-list">/);
+  }
+ }
+});

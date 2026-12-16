@@ -22,10 +22,14 @@ function resourceCard(f,lang){
     +(lang==="ar"?"تنزيل ":"Télécharger ")+esc(f.title)+'">'+(lang==="ar"?"تنزيل الملف":"Télécharger le fichier")+'</a></li>';
 }
 function announcementCard(a,lang){
+  const date=new Date(a.updated_at ?? NaN);
+  const valid=Number.isFinite(date.getTime());
+  const localized=valid?new Intl.DateTimeFormat(lang==='ar'?'ar-MA':'fr-MA',{dateStyle:'long',calendar:'gregory',timeZone:'Africa/Casablanca'}).format(date):'';
+  const dateMarkup=valid?'<p class="updated-date" lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">'+(lang==='ar'?'آخر تحديث':'Mis à jour')+' · <time datetime="'+date.toISOString()+'">'+esc(localized)+'</time></p>':'';
   const arabic=lang==="ar"&&a.title_ar&&a.body_ar;
   return '<li lang="'+(arabic?"ar":"fr")+'" dir="'+(arabic?"rtl":"ltr")+'"><h3>'+esc(arabic?a.title_ar:a.title_fr)+'</h3>'
     +(lang==="ar"&&!arabic?'<p class="published-language" lang="ar" dir="rtl">متاح بالفرنسية</p>':'')
-    +'<p class="published-copy">'+esc(arabic?a.body_ar:a.body_fr)+'</p></li>';
+    +dateMarkup+'<p class="published-copy">'+esc(arabic?a.body_ar:a.body_fr)+'</p></li>';
 }
 export function academicFragment(lang,section,library,empty){
   if(!library?.ready)return library?.ready===false

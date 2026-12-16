@@ -2,6 +2,23 @@
 
 A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
 
+## Heritage design update
+
+Campus juridique retains its bilingual, single-page French and Arabic navigation
+and its connected admin workspace. The glass dock stays centered as it moves
+into the header on desktop. The public design and matching admin theme do not
+change Cloudflare D1, Supabase Auth or private Supabase Storage configuration.
+
+The dock uses a small Rust spring compiled to WebAssembly with a JavaScript
+fallback and reduced-motion support. It takes visual inspiration from
+[rust-glass](https://github.com/MasterKPG/rust-glass) without importing its
+native graphics framework. Using the checked-in payload does not require Rust.
+To regenerate it, run `rustup target add wasm32-unknown-unknown` and then
+`sh scripts/build-lens.sh`.
+
+Run tests with `node --test tests/*.test.mjs`. No migration is necessary
+for this design.
+
 ## Prerequisites
 
 - Node.js `>=22.13.0`
