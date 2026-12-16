@@ -22,7 +22,6 @@ function sectionView(lang,page,fragments){
  const nav=navOrder.map(id=>'<a href="'+fragment(id)+'" '+(id===page?'aria-current="page"':'')+'>'+mark(id)+'<span>'+t.labels[id]+'</span></a>').join('');
  const languages='<div class="language-switch" aria-label="'+d.languages+'"><a lang="fr" dir="ltr" '+(lang==='fr'?'aria-current="true"':'')+' href="'+languagePath('fr',page)+'">FR</a><a lang="ar" dir="rtl" '+(lang==='ar'?'aria-current="true"':'')+' href="'+languagePath('ar',page)+'">العربية</a></div>';
  const head='<header class="top"><div class="top-inner"><a class="brand" href="'+fragment('home')+'" aria-label="'+t.title+'"><span class="brand-mark" aria-hidden="true">§</span><span class="brand-name">'+(lang==='fr'?'Campus juridique':'الفضاء القانوني')+'<small>'+(lang==='fr'?'ENSEIGNEMENT DU DROIT':'التعليم القانوني')+'</small></span></a><nav class="site-nav" aria-label="'+t.nav+'"><span class="nav-indicator" aria-hidden="true"></span>'+nav+'</nav>'+languages+'</div></header>';
- const foot='<footer class="foot"><div class="foot-inner"><p class="foot-brand"><span aria-hidden="true">§</span>'+t.title+'</p><nav class="foot-links" aria-label="'+t.labels.home+'">'+link('home')+'</nav></div></footer>';
  const home='<div class="academic-home"><section class="panel home-professor" data-reveal aria-labelledby="professor-title"><span class="panel-glow" aria-hidden="true"></span><span class="hero-spot" aria-hidden="true"></span><span class="professor-watermark" aria-hidden="true">§</span><p class="eyebrow">'+t.role+'</p><h1 id="professor-title">'+t.homePage.professor+'</h1><p class="profile-copy">'+t.homePage.profile+'</p><p class="home-links">'+link('courses','<span>'+t.labels.courses+'</span><svg class="chev" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 8h10m-4-4 4 4-4 4"/></svg>','home-link')+link('practice',t.labels.practice,'home-link ghost')+'</p></section><section class="panel home-law" data-reveal aria-labelledby="law-title"><span class="seal" aria-hidden="true"><span>§</span></span><h2 id="law-title">'+t.homePage.law+'</h2><p>'+t.homePage.definition+'</p><p>'+t.homePage.purpose+'</p></section></div>';
  const categories=(groups,from=0)=>'<ul class="category-list">'+groups.map((label,i)=>'<li><h3>'+label+'</h3><p>'+d.descriptions[page][i+from]+'</p></li>').join('')+'</ul>';
  const shelf=()=>'<div class="file-shelf"><label hidden><span>'+(lang==='fr'?'Rechercher un document':'البحث عن وثيقة')+'</span><input data-file-filter type="search" autocomplete="off" placeholder="'+(lang==='fr'?'Titre, matière ou mot-clé':'العنوان أو المادة أو كلمة مفتاحية')+'"></label>'+published()+'<p data-no-files role="status" hidden>'+(lang==='fr'?'Aucun document trouvé.':'لم يتم العثور على وثائق.')+'</p></div>';
@@ -40,7 +39,7 @@ function sectionView(lang,page,fragments){
   }
  }
  const inside=q?'<article class="detail detail-'+page+'"><header class="page-intro" data-reveal><span class="panel-glow" aria-hidden="true"></span><span class="hero-spot" aria-hidden="true"></span><nav class="breadcrumbs" aria-label="'+d.breadcrumb+'">'+link('home')+' <span aria-hidden="true">/</span> <span aria-current="page">'+t.labels[page]+'</span></nav><div class="page-heading">'+mark(page)+'<div><h1>'+q.title+'</h1><p>'+q.intro+'</p></div></div></header>'+body+'</article>':home;
- return {title:(q?q.title+' · ':'')+t.title,head,inside,foot,skip:t.skip};
+ return {title:(q?q.title+' · ':'')+t.title,head,inside,skip:t.skip};
 }
 function documentView(lang,fragments){
  const home=sectionView(lang,'home');
@@ -54,7 +53,7 @@ function documentView(lang,fragments){
 function render(lang,library){
  const fragments=academicFragments(library);
  const other=lang==='fr'?'ar':'fr', v=documentView(lang,fragments[lang]), alt=documentView(other,fragments[other]);
- return '<!doctype html><html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070e17"><title>'+v.title+'</title><link rel="stylesheet" href="/desktop.css"><script src="/desktop.js" defer></script></head><body class="academic-desktop">'+v.skip+'<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>'+v.head+'<main id="main" tabindex="-1" class="home-main" data-active-section="home">'+v.panels+'</main>'+v.foot+'<template data-language="'+other+'">'+alt.skip+alt.head+'<div data-panels>'+alt.panels+'</div>'+alt.foot+'</template></body></html>';
+ return '<!doctype html><html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#070e17"><title>'+v.title+'</title><link rel="stylesheet" href="/desktop.css"><script src="/desktop.js" defer></script></head><body class="academic-desktop">'+v.skip+'<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>'+v.head+'<main id="main" tabindex="-1" class="home-main" data-active-section="home">'+v.panels+'</main><template data-language="'+other+'">'+alt.skip+alt.head+'<div data-panels>'+alt.panels+'</div></template></body></html>';
 }
 const css = `
 *{box-sizing:border-box}
@@ -93,7 +92,7 @@ a{color:inherit}
 .aurora span:nth-child(1){inline-size:46vmax;block-size:46vmax;inset-block-start:-14vmax;inset-inline-start:-8vmax;background:#2f6d8f}
 .aurora span:nth-child(2){inline-size:38vmax;block-size:38vmax;inset-block-start:18vmax;inset-inline-end:-10vmax;background:#5a4374;opacity:.3}
 .aurora span:nth-child(3){inline-size:32vmax;block-size:32vmax;inset-block-end:-12vmax;inset-inline-start:38%;background:#1d6b6a;opacity:.26}
-.top,.foot,main{position:relative;z-index:1}
+.top,main{position:relative;z-index:1}
 
 /* Glass masthead */
 .top{position:sticky;z-index:6;inset-block-start:0;padding-block:12px}
@@ -212,12 +211,6 @@ html[dir=rtl] .category-list li:hover::after{translate:-130% 0}
 .academic-empty p{margin:6px 0 0;color:#c8d5e2;font-size:.9375rem;line-height:1.6}
 
 /* Footer */
-.foot{border-block-start:1px solid var(--hair-soft);background:rgba(7,14,23,.5);backdrop-filter:blur(16px)}
-.foot-inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;width:min(1180px,calc(100% - 44px));margin-inline:auto;padding-block:22px}
-.foot-brand{display:flex;align-items:center;gap:11px;margin:0;font-family:var(--serif);font-size:.9375rem;color:#c3d2df}
-.foot-brand span{color:var(--brass);font-size:1.25rem}
-.foot-links a{display:inline-flex;align-items:center;min-block-size:44px;font-size:.875rem;font-weight:650;text-decoration:none;color:#dbe6f1;border-block-end:1px solid transparent;transition:color .25s var(--ease),border-color .25s var(--ease)}
-.foot-links a:hover{color:var(--brass-2);border-color:var(--brass)}
 
 /* Reveal on scroll, gated on JavaScript so content never hides */
 @media(prefers-reduced-motion:no-preference){
@@ -276,7 +269,6 @@ html[dir=rtl] .brand-name{letter-spacing:0}
   main,main.home-main{width:min(calc(100% - 24px),620px);padding-block:20px 44px;justify-content:flex-start}
   .panel,.page-intro,.page-block,.academic-empty{border-radius:20px}
   .category-list,.detail-research .category-list{grid-template-columns:minmax(0,1fr)}
-  .foot-inner{width:calc(100% - 24px)}
   .aurora span{filter:blur(56px)}
   body{background-attachment:scroll}
 }
@@ -453,7 +445,7 @@ function swapLanguage(lang){
   const next=template.content.cloneNode(true);
   // Save the former language in the same inert template before changing the visible shell.
   const saved=document.createDocumentFragment();
-  for(const selector of ['.skip','.top','.foot'])saved.append(document.querySelector(selector).cloneNode(true));
+  for(const selector of ['.skip','.top'])saved.append(document.querySelector(selector).cloneNode(true));
   const panels=document.createElement('div');
   panels.dataset.panels='';
   panels.append(...sections());
@@ -462,7 +454,7 @@ function swapLanguage(lang){
   template.dataset.language=root.lang;
   root.lang=lang;
   root.dir=lang==='ar'?'rtl':'ltr';
-  for(const selector of ['.top-inner','.foot-inner','.skip']){
+  for(const selector of ['.top-inner','.skip']){
     document.querySelector(selector).replaceWith(next.querySelector(selector));
   }
   main.replaceChildren(...next.querySelector('[data-panels]').childNodes);

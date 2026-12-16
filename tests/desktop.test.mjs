@@ -20,6 +20,7 @@ test('French and Arabic each contain all portfolio sections in a single document
    assert.equal(fragment,anchor(id));
    assert.ok(page.includes('href="#'+fragment+'"'));
   }
+  assert.doesNotMatch(html, /<footer\b/);
   assert.ok(other.startsWith('"'+(lang==='fr'?'ar':'fr')+'"'));
   assert.equal((page.match(/<section class="panel home-/g)||[]).length,2);
   assert.doesNotMatch(page,/href="\/(?:fr|ar)\/|class="dock"|Ressources récentes|class="phone"|Jaafar Mohammed|Learning log/i);
