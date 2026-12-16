@@ -5,7 +5,7 @@ import { editorialStyle } from "./editorial-style.mjs";
 import { adminGlass } from "./admin-glass.mjs";
 export const style = editorialStyle + cinematicStyle + modernStyle + referenceStyle + adminGlass;
 export const client = `
-// Cards fade in on scroll and tilt under the pointer. Reduced motion keeps them still.
+// A restrained reveal keeps admin panels aligned with the student design.
 const still=matchMedia("(prefers-reduced-motion: reduce)");
 const cards=Array.from(document.querySelectorAll(".panel,.catalog-panel,.file,.admin-overview>div,.intro-admin"));
 if(!still.matches&&("IntersectionObserver" in window)){
@@ -19,27 +19,13 @@ if(!still.matches&&("IntersectionObserver" in window)){
   },{rootMargin:"0px 0px -6% 0px",threshold:.06});
   for(const card of cards){card.classList.add("anim");watch.observe(card);}
 }
-if(!still.matches&&matchMedia("(hover: hover) and (pointer: fine)").matches){
-  const tilt=(card,event)=>{
-    const box=card.getBoundingClientRect();
-    const x=(event.clientX-box.left)/box.width, y=(event.clientY-box.top)/box.height;
-    card.classList.add("is-tilting");
-    card.style.setProperty("--ry",((x-.5)*6).toFixed(2)+"deg");
-    card.style.setProperty("--rx",((.5-y)*5).toFixed(2)+"deg");
-    card.style.setProperty("--mx",(x*100).toFixed(1)+"%");
-    card.style.setProperty("--my",(y*100).toFixed(1)+"%");
-  };
-  const flat=card=>{
-    card.classList.remove("is-tilting");
-    card.style.setProperty("--rx","0deg");
-    card.style.setProperty("--ry","0deg");
-  };
-  for(const card of cards){
-    card.addEventListener("pointermove",event=>tilt(card,event),{passive:true});
-    card.addEventListener("pointerleave",()=>flat(card));
-    card.addEventListener("pointercancel",()=>flat(card));
-  }
+const adminLinks=[...document.querySelectorAll('.admin-side a[href^="#"]')];
+function setAdminSection(){
+  const requested=adminLinks.find(a=>a.hash===location.hash)||adminLinks[0];
+  for(const link of adminLinks){if(link===requested)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');}
 }
+addEventListener('hashchange',setAdminSection);
+setAdminSection();
 for (const form of document.querySelectorAll("form[data-admin-action]")) {
   form.addEventListener("submit", async event => {
     event.preventDefault();

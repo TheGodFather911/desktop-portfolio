@@ -1,6 +1,7 @@
 import { adminAuth, hasAdminSession } from "./admin-auth.mjs";
 import { academicFragments, readAcademicLibrary, validPlacement } from "./academic-library.mjs";
 import { desktop } from "./desktop.mjs";
+import { refractionField } from "./refract-art.mjs";
 import { style, client, previewClient } from "./ui.mjs";
 
 import { officePage } from "./office-page.mjs";
@@ -23,12 +24,12 @@ const sameOrigin = (r,u) => r.headers.get("origin") === u.origin &&
   (!r.headers.has("sec-fetch-site") || r.headers.get("sec-fetch-site") === "same-origin");
 const authPaths = new Set(["/admin/login","/admin/logout"]);
 const previewAuthPaths = new Set(["/admin/preview-auth.js","/admin/preview-session"]);
-function doc(title,body,admin=false){
-  return "<!doctype html><html class=\"admin-page\" lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"description\" content=\"Selected work and downloadable files.\"><title>"+safe(title)+"</title><link rel=\"stylesheet\" href=\"/portfolio.css\">"+(admin?"<script src=\"/admin.js\" defer></script>":"")+"</head><body><a class=\"skip\" href=\"#main\">Skip to content</a><header class=\"shell bar\"><a class=\"brand\" href=\"/\"><span class=\"mark\" aria-hidden=\"true\">§</span> Campus juridique</a><nav aria-label=\"Main navigation\"><a href=\"/fr\">French site</a><a href=\"/ar\">Arabic site</a>"+(admin?"<a href=\"/admin\" aria-current=\"page\">Admin</a>":"")+"</nav></header><main class=\"shell\" id=\"main\">"+body+"</main><footer class=\"shell footer\"><span>Campus juridique · Portfolio</span>"+(admin?"<form method=\"post\" action=\"/admin/logout\"><button type=\"submit\" class=\"button secondary\">Sign out</button></form>":"<a href=\"/admin\">Admin sign-in</a>")+"</footer></body></html>";
+export function adminDocument(title,body,admin=false){
+  return "<!doctype html><html class=\"admin-page\" lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"description\" content=\"Campus juridique’s private teaching workspace.\"><title>"+safe(title)+"</title><link rel=\"stylesheet\" href=\"/portfolio.css\">"+(admin?"<script src=\"/admin.js\" defer></script>":"")+"</head><body>"+refractionField+"<a class=\"skip\" href=\"#main\">Skip to content</a><header class=\"shell bar\"><a class=\"brand\" href=\"/\"><span class=\"mark\" aria-hidden=\"true\">§</span> Campus juridique</a><nav aria-label=\"Main navigation\"><a href=\"/fr\">French site</a><a href=\"/ar\">Arabic site</a>"+(admin?"<a href=\"/admin\" aria-current=\"page\">Admin</a>":"")+"</nav></header><main class=\"shell\" id=\"main\">"+body+"</main><footer class=\"shell footer\"><span>Campus juridique · Portfolio</span>"+(admin?"<form method=\"post\" action=\"/admin/logout\"><button type=\"submit\" class=\"button secondary\">Sign out</button></form>":"<a href=\"/admin\">Admin sign-in</a>")+"</footer></body></html>";
 }
 // Native form POSTs send Origin: null under no-referrer. Preserve the origin
 // for same-origin admin form submissions without sending referrers off-site.
-const html = (title,body,admin=false,status=200,{connectOrigin}={}) => respond(doc(title,body,admin),status,{
+const html = (title,body,admin=false,status=200,{connectOrigin}={}) => respond(adminDocument(title,body,admin),status,{
   "content-type":"text/html; charset=utf-8","referrer-policy":"same-origin",
   ...(connectOrigin?{"content-security-policy":defaults["content-security-policy"].replace("connect-src 'self';","connect-src 'self' "+connectOrigin+";")}:{})
 });
